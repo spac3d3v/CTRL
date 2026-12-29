@@ -1,2 +1,102 @@
 # CTRL
-Control Centre For Windows
+
+A Windows 11 control centre built with Tauri 2, React, TypeScript, Tailwind CSS and Rust.
+
+## Install and update
+
+1. Download the latest `CTRL_..._x64-setup.exe` from [Releases](https://github.com/spac3d3v/CTRL/releases/latest).
+2. Run it. It installs over an older copy and keeps your settings.
+3. Later, use **Settings > Check for updates**.
+
+The installer has no Windows publisher signature, so SmartScreen warns about it and Smart App
+Control blocks it. The update key only protects the in-app update download.
+
+## Run from source
+
+Install the requirements below, then double-click `run-local.cmd`.
+
+## Publishing a new version
+
+Raise the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push
+to `main`. GitHub tests and builds it on Windows and publishes the release. This needs two repository
+secrets: `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Keep a private copy of
+both: without them, installed copies cannot be updated in-app.
+
+## Requirements
+
+- Windows 11 with the WebView2 runtime (preinstalled; the installer fetches it if missing)
+- [Node.js](https://nodejs.org) 22 or later
+- [Rust](https://rustup.rs) stable, MSVC toolchain
+- Visual Studio Build Tools with "Desktop development with C++"
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Install dependencies | `npm install` |
+| Run in development | `npm run app:dev` |
+| Production build and installer | `npm run app:build` |
+| Frontend tests | `npm test` |
+| Rust business-logic tests | `npm run test:rust` |
+
+A local production build also needs the signing key, or add `-- --config src-tauri/unsigned.conf.json`.
+The installer is written to `src-tauri\target\release\bundle\nsis\`.
+It installs for the current user, so it needs no administrator rights. It is unsigned, so SmartScreen
+will warn; sign it with your own certificate before giving it to others
+([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
+
+## Layout
+
+```
+src/                    React interface (pages, components, typed API in lib/)
+src-tauri/src/          Windows integrations, one module per area
+src-tauri/crates/ctrl-core/   Platform-independent rules and their tests
+src-tauri/capabilities/ The only permissions the window is granted
+```
+
+## How it stays safe
+
+- No shell, filesystem or HTTP plugins. The interface can call only the listed commands.
+- Settings pages come from a fixed list. Apps launch only if Windows listed them.
+- Ending a process needs confirmation. Critical, Windows, security, other-session and CTRL's own
+  processes are refused, and a reused process ID is detected.
+- Startup entries are disabled with the reversible flag Task Manager uses. Nothing is removed.
+  (The one exception: turning off CTRL's own "start at sign-in" removes the value CTRL created.)
+- Cleanup is limited to the user's Temp, CrashDumps and D3DSCache folders, lists files first, skips
+  recent files and links, and re-checks each file before deleting it. Deletion is permanent.
+- The duplicate cleaner compares file contents, ticks nothing for you, keeps at least one copy of each,
+  re-checks files first and uses the Recycle Bin. Internal drives only; system, app and cloud-synced
+  files are skipped.
+- Nothing requests elevation. No telemetry. It goes online only to check for updates. Data is stored in `%APPDATA%\app.ctrl.desktop\config.json`.
+
+## Limits
+
+- **Power mode:** the Windows 11 slider has no documented API, so CTRL switches classic power plans
+  and opens Settings for power mode.
+- **Uninstall:** opens Windows "Installed apps", where you pick the app.
+- **Startup:** entries for all users are read-only (they need administrator rights). Store app startup
+  tasks and scheduled tasks are not listed.
+- **Explorer:** skips links, junctions and cloud-synced folders such as OneDrive, so totals can be
+  lower than Windows reports. It stops after 1.5 million items.
+- **Brightness:** needs a laptop panel or a monitor with DDC/CI.
+- No temperature readings or tray icon.
+- **Files:** browse, search, preview, open and recycle single files. No copy, move or rename.
+
+## Test checklist on Windows
+
+- [ ] CPU, memory, disk and uptime roughly match Task Manager
+- [ ] GPU figure moves under load
+- [ ] Battery state changes when the charger is unplugged (laptop)
+- [ ] Volume and mute change, and follow keyboard volume keys
+- [ ] Brightness works on the built-in panel and any external monitor
+- [ ] Power plan changes; keep-awake appears in `powercfg /requests` (run as administrator)
+- [ ] Apps list is populated; desktop and Store apps both launch
+- [ ] Disabling a startup entry shows as disabled in Task Manager, and re-enabling works
+- [ ] Ending Notepad works; protected processes offer no End button
+- [ ] Folder scan can be stopped; cleanup reports locked files rather than failing
+- [ ] Duplicate cleaner: try a folder of test copies first and restore one from the Recycle Bin
+- [ ] Files: browse, search, picture previews, open and recycle a test file
+- [ ] App icons appear
+- [ ] Check for updates finds a newer release and installs it
+- [ ] A routine launches its apps and settings pages
+- [ ] Start at sign-in and start minimised behave after signing out and in

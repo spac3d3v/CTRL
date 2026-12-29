@@ -1,0 +1,16 @@
+fn main() {
+    // Declaring the commands means each one must be granted by a capability.
+    let commands: &[&str] = &[
+        "get_metrics", "get_processes", "terminate_process", "get_config", "save_config", "clear_recent",
+        "list_apps", "launch_app", "open_location", "open_settings", "run_routine", "list_startup",
+        "set_startup", "get_controls", "set_volume", "set_mute", "set_brightness", "set_power_plan",
+        "set_keep_awake", "get_disks", "scan_folder", "cancel_scan", "reveal_path", "cleanup_locations",
+        "cleanup_scan", "cleanup_delete", "get_autostart", "set_autostart", "get_diagnostics",
+        "list_dir", "search_files", "cancel_search", "open_file", "recycle_file", "thumbnail", "app_icon", "check_update", "install_update",
+        "duplicate_folders", "duplicate_scan", "duplicate_cancel", "duplicate_remove",
+    ];
+    tauri_build::try_build(
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commands)),
+    )
+    .expect("failed to run tauri-build");
+}
