@@ -189,9 +189,12 @@ pub fn plan(groups: &[Group], chosen: &HashSet<usize>) -> Result<(Vec<String>, V
 mod tests {
     use super::*;
     fn setup(tag: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("ctrl-dupe-{tag}-{}", std::process::id()));
+        // Not the temp folder: on Windows that is inside AppData, which is never searched.
+        let d = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../target/ctrl-dupe-{tag}-{}", std::process::id()));
         fs::create_dir_all(d.join("sub")).unwrap();
         fs::create_dir_all(d.join("AppData")).unwrap();
+        let d = fs::canonicalize(d).unwrap();
         for p in ["a", "sub/b", "AppData/c"] { fs::write(d.join(p), "same contents").unwrap(); }
         fs::write(d.join("other"), "same  length!").unwrap();
         d
