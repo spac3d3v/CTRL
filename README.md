@@ -45,6 +45,12 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## New in 0.4.0
+
+- New logo and design, with accent colours and history graphs on Overview.
+- **Ctrl+K** searches pages, apps, Windows settings and routines.
+- **Tools:** network speed, focus timer, password generator, SHA-256 check and quick notes.
+
 ## Layout
 
 ```

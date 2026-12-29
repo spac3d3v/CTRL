@@ -7,8 +7,8 @@ import { useStore } from '../lib/store'
 import type { Config } from '../lib/types'
 import { Button, Card, Note, State, inputClass } from '../components/ui'
 
-const CARDS: Record<string, string> = { cpu: 'CPU', memory: 'Memory', gpu: 'GPU', disk: 'Disk', power: 'Battery', uptime: 'Uptime' }
-const START: Record<string, string> = { overview: 'Overview', controls: 'Quick Controls', apps: 'Apps', files: 'Files', performance: 'Performance', storage: 'Storage', automation: 'Automation' }
+const CARDS: Record<string, string> = { cpu: 'CPU', memory: 'Memory', gpu: 'GPU', network: 'Network', disk: 'Disk', power: 'Battery', uptime: 'Uptime' }
+const START: Record<string, string> = { overview: 'Overview', controls: 'Quick Controls', apps: 'Apps', files: 'Files', performance: 'Performance', storage: 'Storage', automation: 'Automation', tools: 'Tools' }
 
 function Updates() {
   const { run, confirm } = useStore()
@@ -58,6 +58,7 @@ export default function Settings() {
       <Card title="Appearance and monitoring">
         <div className="space-y-3">
           {select('Theme', config.theme, { dark: 'Dark', light: 'Light', system: 'Match Windows' }, v => update({ theme: v as Config['theme'] }))}
+          {select('Accent colour', config.accent, { violet: 'Violet', blue: 'Blue', teal: 'Teal', rose: 'Rose', amber: 'Amber' }, v => update({ accent: v }))}
           {select('Refresh interval', config.refreshMs, { 1000: '1 second', 2000: '2 seconds', 5000: '5 seconds', 10000: '10 seconds' }, v => update({ refreshMs: Number(v) }))}
         </div>
       </Card>

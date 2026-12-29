@@ -23,6 +23,10 @@ pub fn settings_uri(id: &str) -> Option<&'static str> {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Config {
+    /// Schema revision. Files written before 0.4.0 have none and are upgraded on load.
+    #[serde(default)]
+    pub revision: u32,
+    pub accent: String,
     pub theme: String,
     pub refresh_ms: u64,
     pub track_recent: bool,
@@ -51,7 +55,8 @@ pub struct Routine {
     pub settings: Vec<String>,
 }
 
-pub const CARDS: &[&str] = &["cpu", "memory", "gpu", "disk", "power", "uptime"];
+pub const CARDS: &[&str] = &["cpu", "memory", "gpu", "network", "disk", "power", "uptime"];
+pub const ACCENTS: &[&str] = &["violet", "blue", "teal", "rose", "amber"];
 
 impl Default for Config {
     fn default() -> Self {
@@ -59,6 +64,8 @@ impl Default for Config {
             id: id.into(), name: name.into(), apps: vec![], settings: vec![],
         };
         Config {
+            revision: 1,
+            accent: "violet".into(),
             theme: "dark".into(),
             refresh_ms: 2000,
             track_recent: true,
@@ -94,13 +101,16 @@ fn check_apps(apps: &[String]) -> Result<(), String> {
 
 impl Config {
     pub fn validate(&self) -> Result<(), String> {
+        if !ACCENTS.contains(&self.accent.as_str()) {
+            return Err("Unknown accent colour.".into());
+        }
         if !["dark", "light", "system"].contains(&self.theme.as_str()) {
             return Err("Unknown theme.".into());
         }
         if !(1000..=60_000).contains(&self.refresh_ms) {
             return Err("Refresh interval must be 1 to 60 seconds.".into());
         }
-        if !["overview", "controls", "apps", "files", "performance", "storage", "automation"]
+        if !["overview", "controls", "apps", "files", "performance", "storage", "automation", "tools"]
             .contains(&self.start_page.as_str())
         {
             return Err("Unknown start page.".into());
@@ -137,6 +147,16 @@ impl Config {
         Ok(())
     }
 
+    fn upgrade(mut self) -> Config {
+        if self.revision < 1 {
+            if !self.cards.iter().any(|c| c == "network") {
+                self.cards.push("network".into());
+            }
+            self.revision = 1;
+        }
+        self
+    }
+
     /// Most recent first, without duplicates, capped at 8.
     pub fn push_recent(&mut self, id: &str) {
         if !self.track_recent {
@@ -155,7 +175,7 @@ impl Config {
             Err(e) => return (Config::default(), Some(format!("Settings could not be read: {e}"))),
         };
         match serde_json::from_str::<Config>(&text) {
-            Ok(c) if c.validate().is_ok() => (c, None),
+            Ok(c) if c.validate().is_ok() => (c.upgrade(), None),
             _ => {
                 let backup = path.with_extension("invalid.json");
                 let _ = fs::copy(path, &backup);
@@ -198,6 +218,18 @@ mod tests {
         let mut c = Config::default();
         c.routines[0].name = "  ".into();
         assert!(c.validate().is_err());
+    }
+
+    #[test]
+    fn upgrades_old_files_once() {
+        let old: Config = serde_json::from_str(r#"{"theme":"light","cards":["cpu"]}"#).unwrap();
+        assert_eq!(old.revision, 0);
+        let new = old.upgrade();
+        assert_eq!(new.cards, ["cpu", "network"]);
+        assert_eq!((new.theme.as_str(), new.accent.as_str()), ("light", "violet"));
+        let mut unticked = new.clone();
+        unticked.cards.pop();
+        assert_eq!(unticked.clone().upgrade(), unticked);
     }
 
     #[test]

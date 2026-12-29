@@ -1,10 +1,11 @@
 export interface Disk { mount: string; label: string; fileSystem: string; total: number; free: number; removable: boolean }
 export interface Battery { percent: number | null; onAc: boolean | null; charging: boolean; secondsLeft: number | null; saver: boolean }
-export interface Metrics { cpu: number; cpuName: string; memoryUsed: number; memoryTotal: number; gpu: number | null; disks: Disk[]; battery: Battery | null; uptime: number }
+export interface Metrics { cpu: number; cpuName: string; memoryUsed: number; memoryTotal: number; gpu: number | null; disks: Disk[]; battery: Battery | null; uptime: number; download: number; upload: number }
 export interface Process { pid: number; name: string; description: string | null; path: string | null; cpu: number; memory: number; started: number; protectedReason: string | null }
 export interface Group { id: string; name: string; apps: string[] }
 export interface Routine { id: string; name: string; apps: string[]; settings: string[] }
 export interface Config {
+  revision: number; accent: string
   theme: 'dark' | 'light' | 'system'; refreshMs: number; trackRecent: boolean; startMinimized: boolean
   startPage: string; cards: string[]; quickActions: string[]; pinned: string[]; recent: string[]
   groups: Group[]; routines: Routine[]

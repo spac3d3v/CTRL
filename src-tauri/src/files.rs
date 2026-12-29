@@ -59,6 +59,25 @@ pub fn preview_text(path: &str) -> Result<Option<String>> {
     browse::peek(p, 64 * 1024).map_err(text("Cannot read file"))
 }
 
+/// SHA-256, to compare a download with the value its publisher lists.
+pub fn sha256(path: &str) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let p = local(path)?;
+    if !p.is_file() {
+        return Err("Choose a file that exists.".into());
+    }
+    let mut file = std::fs::File::open(p).map_err(text("Cannot read file"))?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0u8; 1 << 16];
+    loop {
+        match std::io::Read::read(&mut file, &mut buffer).map_err(text("Cannot read file"))? {
+            0 => break,
+            n => hash.update(&buffer[..n]),
+        }
+    }
+    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 /// Single files only, never folders or anything under Windows or application folders.
 pub fn recycle(path: &str) -> Result<()> {
     let p = local(path)?;

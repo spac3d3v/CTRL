@@ -172,7 +172,7 @@ export default function Files() {
           <div ref={list} tabIndex={0} role="listbox" aria-label="Files" onKeyDown={keys}
             aria-activedescendant={current && index >= first && index < last ? `file-${index}` : undefined}
             onScroll={e => setScroll(e.currentTarget.scrollTop)}
-            className="h-[calc(100vh-17rem)] min-h-60 overflow-y-auto">
+            className="h-[calc(100vh-19rem)] min-h-60 overflow-y-auto">
             <State loading={!!path && !listing && !error} error={error}
               empty={!!source && !items.length && (needle ? 'No matches.' : 'This folder is empty.')}>
               <div className="relative" style={{ height: items.length * rowHeight }}>
@@ -203,6 +203,7 @@ export default function Files() {
               <Button onClick={() => setLooking(true)}>Preview</Button>
               <Button onClick={() => run(() => api.reveal(current.path))}>Show in Explorer</Button>
               <Button onClick={() => run(() => navigator.clipboard.writeText(current.path), 'Path copied')}>Copy path</Button>
+              {!current.isDir && <Button onClick={() => run(async () => navigator.clipboard.writeText(await api.sha256(current.path)), 'SHA-256 copied')}>Copy SHA-256</Button>}
               {!current.isDir && <Button variant="danger" onClick={() => recycle(current)}>Recycle…</Button>}
             </>}
           </footer>

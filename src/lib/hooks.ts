@@ -37,3 +37,12 @@ export function useLoad<T>(load: () => Promise<T>, intervalMs?: number) {
 
   return { data, error, loading, reload }
 }
+
+/** The last 40 values picked from successive readings. */
+export function useHistory<T>(reading: T | undefined, pick: (reading: T) => number): number[] {
+  const [values, setValues] = useState<number[]>([])
+  useEffect(() => {
+    if (reading !== undefined) setValues(v => [...v.slice(-39), pick(reading)])
+  }, [reading])
+  return values
+}

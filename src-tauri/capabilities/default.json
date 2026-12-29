@@ -49,6 +49,7 @@
     "allow-app-icon",
     "allow-check-update",
     "allow-install-update",
-    "allow-preview-text"
+    "allow-preview-text",
+    "allow-file-sha256"
   ]
 }

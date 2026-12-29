@@ -315,6 +315,11 @@ async fn preview_text(path: String) -> Result<Option<String>> {
 }
 
 #[tauri::command]
+async fn file_sha256(path: String) -> Result<String> {
+    blocking(move || files::sha256(&path)).await
+}
+
+#[tauri::command]
 async fn open_file(path: String, confirmed: bool) -> Result<()> {
     blocking(move || files::open(&path, confirmed)).await
 }
@@ -394,7 +399,7 @@ pub fn run() {
             set_keep_awake, get_disks, scan_folder, cancel_scan, reveal_path, cleanup_locations,
             cleanup_scan, cleanup_delete, get_autostart, set_autostart, get_diagnostics,
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
-            list_dir, preview_text, search_files, cancel_search, open_file, recycle_file, thumbnail, app_icon,
+            list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_file, thumbnail, app_icon,
             updates::check_update, updates::install_update
         ])
         .run(tauri::generate_context!());

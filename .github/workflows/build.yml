@@ -81,7 +81,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: Faster Files screen with keyboard control and Space previews.
+          releaseBody: New look and logo, Ctrl+K search, a Tools page and accent colours.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

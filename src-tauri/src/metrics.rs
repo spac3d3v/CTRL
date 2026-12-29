@@ -1,6 +1,7 @@
 use crate::util::Result;
 use serde::Serialize;
-use sysinfo::{Disks, System};
+use std::time::Instant;
+use sysinfo::{Disks, Networks, System};
 use windows::core::w;
 use windows::Win32::System::Performance::*;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
@@ -37,6 +38,9 @@ pub struct Metrics {
     disks: Vec<Disk>,
     battery: Option<Battery>,
     uptime: u64,
+    /// Bytes per second across all network adapters since the previous reading.
+    download: u64,
+    upload: u64,
 }
 
 pub fn disks() -> Vec<Disk> {
@@ -129,18 +133,24 @@ impl Drop for Gpu {
 pub struct Sampler {
     system: System,
     gpu: Option<Gpu>,
+    networks: Networks,
+    last: Instant,
 }
 
 impl Sampler {
     pub fn new() -> Self {
         let mut system = System::new();
         system.refresh_cpu_all();
-        Sampler { system, gpu: Gpu::open() }
+        Sampler { system, gpu: Gpu::open(), networks: Networks::new_with_refreshed_list(), last: Instant::now() }
     }
 
     pub fn sample(&mut self) -> Result<Metrics> {
         self.system.refresh_cpu_usage();
         self.system.refresh_memory();
+        self.networks.refresh(true);
+        let seconds = self.last.elapsed().as_secs_f64().max(0.001);
+        self.last = Instant::now();
+        let (down, up) = self.networks.iter().fold((0u64, 0u64), |(d, u), (_, n)| (d + n.received(), u + n.transmitted()));
         Ok(Metrics {
             cpu: self.system.global_cpu_usage(),
             cpu_name: self.system.cpus().first().map(|c| c.brand().trim().to_string()).unwrap_or_default(),
@@ -150,6 +160,8 @@ impl Sampler {
             disks: disks(),
             battery: battery(),
             uptime: System::uptime(),
+            download: (down as f64 / seconds) as u64,
+            upload: (up as f64 / seconds) as u64,
         })
     }
 }
