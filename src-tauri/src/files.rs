@@ -34,7 +34,7 @@ impl Search {
 }
 
 pub fn list(path: &str) -> Result<browse::Listing> {
-    browse::list(local(path)?, 5000)
+    browse::list(local(path)?, 50_000)
 }
 
 pub fn open(path: &str, confirmed: bool) -> Result<()> {
@@ -46,6 +46,17 @@ pub fn open(path: &str, confirmed: bool) -> Result<()> {
         return Err("This file runs code and needs confirmation.".into());
     }
     shell_open(path)
+}
+
+pub fn preview_text(path: &str) -> Result<Option<String>> {
+    use std::os::windows::fs::MetadataExt;
+    let p = local(path)?;
+    let meta = std::fs::metadata(p).map_err(text("Cannot read file"))?;
+    // Reading an online-only cloud file would download it.
+    if !meta.is_file() || meta.file_attributes() & 0x0044_1000 != 0 {
+        return Ok(None);
+    }
+    browse::peek(p, 64 * 1024).map_err(text("Cannot read file"))
 }
 
 /// Single files only, never folders or anything under Windows or application folders.

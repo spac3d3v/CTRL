@@ -34,6 +34,7 @@ export const api = {
   duplicateCancel: () => invoke<void>('duplicate_cancel'),
   duplicateRemove: (scanId: number, files: number[]) => invoke<T.DuplicateOutcome>('duplicate_remove', { scanId, files }),
   listDir: (path: string) => invoke<T.Listing>('list_dir', { path }),
+  previewText: (path: string) => invoke<string | null>('preview_text', { path }),
   searchFiles: (root: string, query: string) => invoke<T.Listing>('search_files', { root, query }),
   cancelSearch: () => invoke<void>('cancel_search'),
   openFile: (path: string, confirmed: boolean) => invoke<void>('open_file', { path, confirmed }),

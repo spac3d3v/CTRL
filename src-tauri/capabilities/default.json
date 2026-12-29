@@ -48,6 +48,7 @@
     "allow-thumbnail",
     "allow-app-icon",
     "allow-check-update",
-    "allow-install-update"
+    "allow-install-update",
+    "allow-preview-text"
   ]
 }

@@ -6,7 +6,7 @@ fn main() {
         "set_startup", "get_controls", "set_volume", "set_mute", "set_brightness", "set_power_plan",
         "set_keep_awake", "get_disks", "scan_folder", "cancel_scan", "reveal_path", "cleanup_locations",
         "cleanup_scan", "cleanup_delete", "get_autostart", "set_autostart", "get_diagnostics",
-        "list_dir", "search_files", "cancel_search", "open_file", "recycle_file", "thumbnail", "app_icon", "check_update", "install_update",
+        "list_dir", "preview_text", "search_files", "cancel_search", "open_file", "recycle_file", "thumbnail", "app_icon", "check_update", "install_update",
         "duplicate_folders", "duplicate_scan", "duplicate_cancel", "duplicate_remove",
     ];
     tauri_build::try_build(

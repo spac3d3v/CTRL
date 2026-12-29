@@ -9,10 +9,19 @@ const RUNS = ['exe', 'com', 'scr', 'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'js', 'jse
 /** Mirrors the backend rule, which enforces it. */
 export const runsCode = (name: string) => RUNS.includes(extension(name.replace(/[. ]+$/, '')))
 
+// One shared collator is far faster than localeCompare on large folders.
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+/** Which rows of a long list need to exist on screen. */
+export function visibleRange(scrollTop: number, height: number, row: number, count: number): [number, number] {
+  const start = Math.max(0, Math.min(count, Math.floor(scrollTop / row) - 5))
+  return [start, Math.min(count, Math.ceil((scrollTop + height) / row) + 5)]
+}
+
 /** Folders always come first. */
 export function sortFiles(items: FileItem[], sort: FileSort): FileItem[] {
   const by: Record<FileSort, (a: FileItem, b: FileItem) => number> = {
-    name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }),
+    name: (a, b) => names.compare(a.name, b.name),
     size: (a, b) => b.size - a.size,
     modified: (a, b) => b.modified - a.modified,
     type: (a, b) => extension(a.name).localeCompare(extension(b.name)),

@@ -27,3 +27,6 @@ dialog::backdrop { background: #0009; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 .page { animation: rise .18s ease-out; }
+@keyframes pop { from { opacity: 0; transform: scale(.92); } }
+.quicklook[open] { animation: pop .18s cubic-bezier(.2, .9, .3, 1.2); }
+.quicklook::backdrop { backdrop-filter: blur(6px); }

@@ -310,6 +310,11 @@ fn cancel_search(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
+async fn preview_text(path: String) -> Result<Option<String>> {
+    blocking(move || files::preview_text(&path)).await
+}
+
+#[tauri::command]
 async fn open_file(path: String, confirmed: bool) -> Result<()> {
     blocking(move || files::open(&path, confirmed)).await
 }
@@ -323,7 +328,7 @@ async fn recycle_file(path: String) -> Result<()> {
 async fn thumbnail(app: AppHandle, path: String, modified: u64, large: bool) -> Result<String> {
     with(app, move |s| {
         files::local(&path)?;
-        s.images.get(&path, modified, if large { 640 } else { 64 })
+        s.images.get(&path, modified, if large { 1280 } else { 64 })
     })
     .await
 }
@@ -389,7 +394,7 @@ pub fn run() {
             set_keep_awake, get_disks, scan_folder, cancel_scan, reveal_path, cleanup_locations,
             cleanup_scan, cleanup_delete, get_autostart, set_autostart, get_diagnostics,
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
-            list_dir, search_files, cancel_search, open_file, recycle_file, thumbnail, app_icon,
+            list_dir, preview_text, search_files, cancel_search, open_file, recycle_file, thumbnail, app_icon,
             updates::check_update, updates::install_update
         ])
         .run(tauri::generate_context!());

@@ -80,7 +80,8 @@ src-tauri/capabilities/ The only permissions the window is granted
   lower than Windows reports. It stops after 1.5 million items.
 - **Brightness:** needs a laptop panel or a monitor with DDC/CI.
 - No temperature readings or tray icon.
-- **Files:** browse, search, preview, open and recycle single files. No copy, move or rename.
+- **Files:** browse, search, preview, open and recycle single files. No copy, move or rename. Space previews pictures and text, and shows a still
+  thumbnail for other types; video and audio do not play.
 
 ## Test checklist on Windows
 

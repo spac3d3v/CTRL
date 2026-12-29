@@ -74,6 +74,14 @@ pub fn list(dir: &Path, limit: usize) -> Result<Listing, String> {
     Ok(out)
 }
 
+/// The start of a text file, or None if it looks binary.
+pub fn peek(path: &Path, limit: u64) -> std::io::Result<Option<String>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    fs::File::open(path)?.take(limit).read_to_end(&mut bytes)?;
+    Ok((!bytes.contains(&0)).then(|| String::from_utf8_lossy(&bytes).into_owned()))
+}
+
 /// Breadth first, so matches near the chosen folder appear even if the search is cut short.
 pub fn search(root: &Path, query: &str, limit: usize, budget: usize, cancel: &AtomicBool) -> Result<Listing, String> {
     let query = query.trim().to_lowercase();
@@ -118,6 +126,17 @@ mod tests {
         let never = AtomicBool::new(false);
         assert_eq!(search(&d, "holiday", 10, 100, &never).unwrap().items[0].name, "Holiday.JPG");
         assert!(search(&d, " ", 10, 100, &never).is_err());
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn peeks_text_only() {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../target/ctrl-peek-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("t"), "hello world").unwrap();
+        fs::write(d.join("b"), [1, 0, 2]).unwrap();
+        assert_eq!(peek(&d.join("t"), 5).unwrap().as_deref(), Some("hello"));
+        assert_eq!(peek(&d.join("b"), 5).unwrap(), None);
         fs::remove_dir_all(d).unwrap();
     }
 

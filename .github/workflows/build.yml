@@ -81,7 +81,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: See the commit history for what changed.
+          releaseBody: Faster Files screen with keyboard control and Space previews.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
