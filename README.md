@@ -86,8 +86,9 @@ src-tauri/capabilities/ The only permissions the window is granted
   lower than Windows reports. It stops after 1.5 million items.
 - **Brightness:** needs a laptop panel or a monitor with DDC/CI.
 - No temperature readings or tray icon.
-- **Files:** browse, search, preview, open and recycle single files. No copy, move or rename. Space previews pictures and text, and shows a still
-  thumbnail for other types; video and audio do not play.
+- **Files:** browse, search, preview, open and recycle single files. Copy, move, rename and recycle use the Windows file engine. Windows, program
+  and app data folders cannot be changed. Video and audio play in the preview if WebView2 supports the
+  format. Dragging files to or from other programs is not supported.
 
 ## Test checklist on Windows
 

@@ -3,7 +3,7 @@ members = ["crates/ctrl-core"]
 
 [package]
 name = "ctrl"
-version = "0.4.0"
+version = "0.5.0"
 authors = ["spac3d3v"]
 description = "Windows control centre"
 edition = "2021"
@@ -17,7 +17,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 ctrl-core = { path = "crates/ctrl-core" }
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["protocol-asset"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-single-instance = "2"

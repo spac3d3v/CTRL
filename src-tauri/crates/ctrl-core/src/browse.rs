@@ -1,8 +1,8 @@
 //! Folder listing and name search for the file explorer. Read only.
 use crate::scan::is_link;
 use serde::Serialize;
-use std::{fs, path::Path, time::UNIX_EPOCH};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::{fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -82,32 +82,56 @@ pub fn peek(path: &Path, limit: u64) -> std::io::Result<Option<String>> {
     Ok((!bytes.contains(&0)).then(|| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// Breadth first, so matches near the chosen folder appear even if the search is cut short.
+/// Breadth first, so matches near the chosen folder appear even if the search is cut
+/// short. Folders on the same level are read in parallel.
 pub fn search(root: &Path, query: &str, limit: usize, budget: usize, cancel: &AtomicBool) -> Result<Listing, String> {
     let query = query.trim().to_lowercase();
     if !root.is_absolute() || query.is_empty() {
         return Err("Choose a folder and type part of a name.".into());
     }
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(2, 8);
+    let seen = AtomicUsize::new(0);
+    let found = AtomicUsize::new(0);
+    let full = || cancel.load(Ordering::Relaxed) || seen.load(Ordering::Relaxed) >= budget || found.load(Ordering::Relaxed) >= limit;
     let mut out = Listing::default();
-    let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
-    let mut seen = 0;
-    while let Some(dir) = queue.pop_front() {
-        let Ok(rd) = fs::read_dir(dir) else { continue };
-        for e in rd.flatten() {
-            seen += 1;
-            if seen > budget || out.items.len() >= limit || cancel.load(Ordering::Relaxed) {
-                out.truncated = true;
-                return Ok(out);
-            }
-            let Ok(meta) = e.metadata() else { continue };
-            if e.file_name().to_string_lossy().to_lowercase().contains(&query) {
-                out.items.push(item(&e.path(), &meta));
-            }
-            if meta.is_dir() && !is_link(&meta) {
-                queue.push_back(e.path());
-            }
+    let mut level = vec![root.to_path_buf()];
+    while !level.is_empty() && !full() {
+        let chunk = level.len().div_ceil(threads);
+        let parts: Vec<(Vec<Item>, Vec<PathBuf>)> = std::thread::scope(|scope| {
+            let workers: Vec<_> = level.chunks(chunk).map(|dirs| {
+                let (query, seen, found, full) = (&query, &seen, &found, &full);
+                scope.spawn(move || {
+                    let (mut items, mut next) = (Vec::new(), Vec::new());
+                    for dir in dirs {
+                        let Ok(rd) = fs::read_dir(dir) else { continue };
+                        for e in rd.flatten() {
+                            if full() {
+                                return (items, next);
+                            }
+                            seen.fetch_add(1, Ordering::Relaxed);
+                            let Ok(meta) = e.metadata() else { continue };
+                            if e.file_name().to_string_lossy().to_lowercase().contains(query) {
+                                found.fetch_add(1, Ordering::Relaxed);
+                                items.push(item(&e.path(), &meta));
+                            }
+                            if meta.is_dir() && !is_link(&meta) {
+                                next.push(e.path());
+                            }
+                        }
+                    }
+                    (items, next)
+                })
+            }).collect();
+            workers.into_iter().filter_map(|w| w.join().ok()).collect()
+        });
+        level = Vec::new();
+        for (items, next) in parts {
+            out.items.extend(items);
+            level.extend(next);
         }
     }
+    out.truncated = full() || out.items.len() > limit;
+    out.items.truncate(limit);
     Ok(out)
 }
 

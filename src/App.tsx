@@ -23,7 +23,7 @@ const PAGES = [
   { id: 'overview', label: 'Overview', about: 'Your PC at a glance', group: 'Monitor', Icon: Gauge, View: Overview },
   { id: 'performance', label: 'Performance', about: 'What is using your PC', group: 'Monitor', Icon: Activity, View: Performance },
   { id: 'apps', label: 'Apps', about: 'Open, organise and control startup', group: 'Manage', Icon: AppWindow, View: Apps },
-  { id: 'files', label: 'Files', about: 'Browse and preview. Press Space to look inside', group: 'Manage', Icon: FolderOpen, View: Files },
+  { id: 'files', label: 'Files', about: 'Copy, move, zip and preview. Right-click for actions', group: 'Manage', Icon: FolderOpen, View: Files },
   { id: 'storage', label: 'Storage', about: 'Drives, large files, cleanup and duplicates', group: 'Manage', Icon: HardDrive, View: Storage },
   { id: 'controls', label: 'Quick Controls', about: 'Sound, brightness and power', group: 'Do', Icon: SlidersHorizontal, View: Controls },
   { id: 'automation', label: 'Automation', about: 'Start several things with one click', group: 'Do', Icon: Workflow, View: Automation },
@@ -109,8 +109,15 @@ export default function App() {
       }
     }
     window.addEventListener('keydown', keys)
+    const ignore = (e: DragEvent) => e.preventDefault()
+    window.addEventListener('dragover', ignore)
+    window.addEventListener('drop', ignore)
     focusTimer.whenDone(() => setToast({ text: 'Focus session finished.', bad: false }))
-    return () => window.removeEventListener('keydown', keys)
+    return () => {
+      window.removeEventListener('keydown', keys)
+      window.removeEventListener('dragover', ignore)
+      window.removeEventListener('drop', ignore)
+    }
   }, [])
 
   if (fatal) return <main className="p-8"><Note tone="danger">CTRL could not start: {fatal}</Note></main>
@@ -146,7 +153,7 @@ export default function App() {
           )}
         </nav>
         <main className="glow min-w-0 flex-1 overflow-y-auto p-6">
-          <div key={page} className="page mx-auto max-w-5xl space-y-4">
+          <div key={page} className={`page mx-auto space-y-4 ${page === 'files' ? 'max-w-none' : 'max-w-5xl'}`}>
             <header>
               <h1 className="text-2xl font-semibold tracking-tight">{view.label}</h1>
               <p className="text-muted">{view.about}</p>

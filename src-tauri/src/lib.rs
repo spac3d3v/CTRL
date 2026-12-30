@@ -2,6 +2,7 @@
 mod apps;
 mod controls;
 mod duplicates;
+mod fileops;
 mod files;
 mod images;
 mod selftest;
@@ -325,8 +326,42 @@ async fn open_file(path: String, confirmed: bool) -> Result<()> {
 }
 
 #[tauri::command]
-async fn recycle_file(path: String) -> Result<()> {
-    blocking(move || files::recycle(&path)).await
+async fn recycle_items(paths: Vec<String>) -> Result<()> {
+    blocking(move || fileops::recycle(&paths)).await
+}
+
+#[tauri::command]
+async fn transfer_items(sources: Vec<String>, dest: String, move_them: bool) -> Result<()> {
+    blocking(move || fileops::transfer(&sources, &dest, move_them, false)).await
+}
+
+#[tauri::command]
+async fn rename_item(path: String, name: String) -> Result<()> {
+    blocking(move || fileops::rename(&path, &name, false)).await
+}
+
+#[tauri::command]
+async fn new_item(dir: String, name: String, folder: bool) -> Result<()> {
+    blocking(move || fileops::create(&dir, &name, folder, false)).await
+}
+
+#[tauri::command]
+async fn compress_items(paths: Vec<String>, dest: String) -> Result<String> {
+    blocking(move || fileops::compress(&paths, &dest)).await
+}
+
+#[tauri::command]
+async fn extract_zip(path: String) -> Result<String> {
+    blocking(move || fileops::extract(&path)).await
+}
+
+/// Lets the preview play one media file, and nothing else.
+#[tauri::command]
+fn allow_media(app: AppHandle, path: String) -> Result<()> {
+    if !files::local(&path)?.is_file() || !files::is_media(&path) {
+        return Err("That file cannot be played.".into());
+    }
+    app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -399,7 +434,7 @@ pub fn run() {
             set_keep_awake, get_disks, scan_folder, cancel_scan, reveal_path, cleanup_locations,
             cleanup_scan, cleanup_delete, get_autostart, set_autostart, get_diagnostics,
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
-            list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_file, thumbnail, app_icon,
+            list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_items, transfer_items, rename_item, new_item, compress_items, extract_zip, allow_media, thumbnail, app_icon,
             updates::check_update, updates::install_update
         ])
         .run(tauri::generate_context!());

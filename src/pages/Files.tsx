@@ -1,218 +1,108 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUp, File, Folder, HardDrive, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Columns2, Folder, HardDrive, Plus, Star, X } from 'lucide-react'
 import { api } from '../lib/api'
-import { bytes } from '../lib/format'
-import { crumbs, isImage, runsCode, sortFiles, visibleRange, type FileSort } from '../lib/files'
+import { useStored } from '../lib/fileStore'
 import { useLoad } from '../lib/hooks'
-import { useStore } from '../lib/store'
-import type { FileItem, Listing } from '../lib/types'
-import { Thumb } from '../components/Thumb'
-import { QuickLook } from '../components/QuickLook'
-import { Button, Card, State, inputClass } from '../components/ui'
+import { FilePane, useDrop } from '../components/FilePane'
+import { Button, State } from '../components/ui'
 
-/** Folders already visited open instantly, then refresh behind the scenes. */
-const seen = new Map<string, Listing>()
+interface Tab { id: number; path: string }
+const label = (path: string) => path.split('\\').filter(Boolean).at(-1) ?? path
 
 export default function Files() {
-  const { run, confirm } = useStore()
   const places = useLoad(api.duplicateFolders)
   const disks = useLoad(api.disks)
-  const [path, setPath] = useState('')
-  const [listing, setListing] = useState<Listing>()
-  const [found, setFound] = useState<Listing>()
-  const [error, setError] = useState<string>()
-  const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<FileSort>('name')
-  const [hidden, setHidden] = useState(false)
-  const [selected, setSelected] = useState<FileItem>()
-  const [looking, setLooking] = useState(false)
-  const [searching, setSearching] = useState(false)
-  const [scroll, setScroll] = useState(0)
-  const [height, setHeight] = useState(400)
-  const [back, setBack] = useState<string[]>([])
-  const request = useRef(0)
-  const list = useRef<HTMLDivElement>(null)
+  const drop = useDrop()
+  const [tabs, setTabs] = useStored<Tab[]>('ctrl.tabs', [])
+  const [active, setActive] = useStored('ctrl.tab', 0)
+  const [second, setSecond] = useStored<string | null>('ctrl.split', null)
+  const [favourites, setFavourites] = useStored<string[]>('ctrl.favourites', [])
+  const [side, setSide] = useState(0)
+  const tab = tabs.find(t => t.id === active) ?? tabs[0]
+  const home = places.data?.[0]?.path
 
-  // The list is inert while the preview is open, so focus it once the preview has gone.
-  const wasLooking = useRef(false)
+  // First visit: open the first of the user's folders.
   useEffect(() => {
-    if (wasLooking.current && !looking) list.current?.focus({ preventScroll: true })
-    wasLooking.current = looking
-  }, [looking])
+    if (!tabs.length && home) { setTabs([{ id: 1, path: home }]); setActive(1) }
+  }, [home, tabs.length])
 
-  const top = () => { setScroll(0); list.current?.scrollTo(0, 0) }
-  const go = async (target: string, remember = true) => {
-    const id = ++request.current
-    if (searching) void api.cancelSearch()
-    if (remember && path && path !== target) setBack(b => [...b.slice(-49), path])
-    if (target !== path) { setSelected(undefined); setQuery(''); top() }
-    setPath(target); setListing(seen.get(target)); setFound(undefined); setError(undefined); setSearching(false)
-    try {
-      const result = await api.listDir(target)
-      if (seen.size >= 40) seen.delete(seen.keys().next().value!)
-      seen.set(target, result)
-      if (id === request.current) setListing(result)
-    } catch (e) {
-      seen.delete(target)
-      if (id === request.current) { setListing(undefined); setError(String(e)) }
+  const newTab = (path = tab?.path) => {
+    if (!path || tabs.length >= 12) return
+    const id = Math.max(0, ...tabs.map(t => t.id)) + 1
+    setTabs([...tabs, { id, path }]); setActive(id); setSide(0)
+  }
+  const closeTab = (id: number) => {
+    if (tabs.length < 2) return
+    const at = tabs.findIndex(t => t.id === id)
+    const left = tabs.filter(t => t.id !== id)
+    setTabs(left)
+    if (id === tab?.id) setActive(left[Math.min(at, left.length - 1)].id)
+  }
+  const show = (path: string) => {
+    if (side === 1 && second !== null) setSecond(path)
+    else setTabs(tabs.map(t => (t.id === tab?.id ? { ...t, path } : t)))
+  }
+  const favourite = (path: string) => { if (!favourites.includes(path)) setFavourites([...favourites, path].slice(-20)) }
+
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || document.querySelector('dialog[open]')) return
+      if (e.key.toLowerCase() === 't') newTab()
+      else if (e.key.toLowerCase() === 'w' && tab) closeTab(tab.id)
+      else return
+      e.preventDefault()
     }
-  }
-  const goBack = () => {
-    const previous = back[back.length - 1]
-    if (!previous) return
-    setBack(back.slice(0, -1))
-    void go(previous, false)
-  }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  })
 
-  // Start in the first of the user's folders, and stop any search on leaving.
-  useEffect(() => {
-    if (!path && places.data?.[0]) void go(places.data[0].path)
-  }, [places.data])
-  useEffect(() => () => { void api.cancelSearch() }, [])
-  useEffect(() => {
-    if (!list.current) return
-    const watch = new ResizeObserver(([e]) => setHeight(e.contentRect.height))
-    watch.observe(list.current)
-    return () => watch.disconnect()
-  }, [])
-
-  const search = async () => {
-    if (!query.trim() || searching) return
-    const id = ++request.current
-    setSearching(true); setSelected(undefined); top()
-    await run(async () => {
-      const result = await api.searchFiles(path, query)
-      if (id === request.current) setFound(result)
-    })
-    if (id === request.current) setSearching(false)
-  }
-
-  const open = async (item: FileItem) => {
-    if (item.isDir) return void go(item.path)
-    const risky = runsCode(item.name)
-    if (risky && !(await confirm('Run this file?', `${item.path}\n\nOpening it can run code on this PC. Only continue if you trust it.`, 'Open'))) return
-    await run(() => api.openFile(item.path, risky))
-  }
-  const recycle = async (item: FileItem) => {
-    if (!(await confirm('Move to the Recycle Bin?', item.path, 'Move to Recycle Bin'))) return
-    if (await run(() => api.recycleFile(item.path), `Recycled ${item.name}`)) await go(path)
-  }
-
-  // Typing filters this folder at once; Enter searches the folders inside it too.
-  const source = found ?? listing
-  const needle = query.trim().toLowerCase()
-  const items = useMemo(() => sortFiles(
-    (source?.items ?? []).filter(i => (hidden || !i.hidden) && (!!found || i.name.toLowerCase().includes(needle))), sort),
-    [source, found, hidden, needle, sort])
-  const trail = crumbs(path)
-  const icon = (i: FileItem) => (i.isDir ? <Folder size={18} className="text-accent" /> : <File size={18} className="text-muted" />)
-
-  const rowHeight = found ? 48 : 36
-  const [first, last] = visibleRange(scroll, height, rowHeight, items.length)
-  const index = selected ? items.findIndex(i => i.path === selected.path) : -1
-  const current = index >= 0 ? items[index] : undefined
-
-  const select = (to: number) => {
-    const next = Math.max(0, Math.min(items.length - 1, to))
-    if (!items[next]) return
-    setSelected(items[next])
-    const box = list.current
-    if (!box) return
-    if (next * rowHeight < box.scrollTop) box.scrollTop = next * rowHeight
-    else if ((next + 1) * rowHeight > box.scrollTop + box.clientHeight) box.scrollTop = (next + 1) * rowHeight - box.clientHeight
-  }
-  const keys = (e: React.KeyboardEvent) => {
-    const page = Math.floor(height / rowHeight)
-    if (e.key === 'ArrowDown') select(index + 1)
-    else if (e.key === 'ArrowUp') select(index < 0 ? 0 : index - 1)
-    else if (e.key === 'PageDown') select(index + page)
-    else if (e.key === 'PageUp') select(index - page)
-    else if (e.key === 'Home') select(0)
-    else if (e.key === 'End') select(items.length - 1)
-    else if (e.key === ' ' && current) setLooking(true)
-    else if (e.key === 'Enter' && current) void open(current)
-    else if (e.key === 'Backspace') goBack()
-    else if (e.key === 'Delete' && current && !current.isDir) void recycle(current)
-    else return
-    e.preventDefault()
-  }
+  const place = (path: string, name: string, Icon: typeof Folder) => (
+    <div key={path} {...drop(path)} className="group flex items-center">
+      <Button variant="ghost" className="min-w-0 flex-1 justify-start!" title={path} onClick={() => show(path)}>
+        <Icon size={14} aria-hidden className="shrink-0" /><span className="truncate">{name}</span>
+      </Button>
+    </div>
+  )
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-1">
-        <Button variant="ghost" aria-label="Back" disabled={!back.length} onClick={goBack}><ArrowLeft size={15} /></Button>
-        <Button variant="ghost" aria-label="Up one folder" disabled={trail.length < 2} onClick={() => go(trail[trail.length - 2].path)}><ArrowUp size={15} /></Button>
-        <Button variant="ghost" aria-label="Refresh" disabled={!path} onClick={() => go(path)}><RefreshCw size={14} /></Button>
-        <nav aria-label="Folder path" className="flex flex-wrap items-center">
-          {trail.map(c => <Button key={c.path} variant="ghost" onClick={() => go(c.path)}>{c.label}</Button>)}
-        </nav>
-      </div>
-      <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); void search() }}>
-        <input className={`${inputClass} min-w-0 flex-1`} aria-label="Filter or search" placeholder="Type to filter. Press Enter to search inside folders."
-          value={query} onChange={e => { setQuery(e.target.value); setFound(undefined); top() }} />
-        {searching && <Button onClick={() => run(api.cancelSearch)}>Stop</Button>}
-        <select className={inputClass} aria-label="Sort by" value={sort} onChange={e => setSort(e.target.value as FileSort)}>
-          <option value="name">Name</option><option value="modified">Newest</option><option value="size">Largest</option><option value="type">Type</option>
-        </select>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} />Hidden</label>
-      </form>
-
-      <div className="flex items-start gap-3">
-        <nav aria-label="Places" className="flex w-32 shrink-0 flex-col items-stretch gap-0.5">
-          {places.data?.map(p => (
-            <Button key={p.path} variant="ghost" className={`justify-start! ${path === p.path ? 'bg-hover text-text' : ''}`} onClick={() => go(p.path)}>
-              <Folder size={14} aria-hidden />{p.name}
+    <State loading={places.loading && !tab} error={places.error} empty={!tab && 'No folders found.'}>
+      {tab && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {tabs.map(t => (
+              <span key={t.id} {...drop(t.path)} className={`flex items-center rounded-lg border ${t.id === tab.id ? 'border-accent bg-hover' : 'border-line'}`}>
+                <button type="button" aria-pressed={t.id === tab.id} title={t.path} className="max-w-40 truncate px-3 py-1" onClick={() => { setActive(t.id); setSide(0) }}>{label(t.path)}</button>
+                {tabs.length > 1 && <button type="button" aria-label={`Close ${label(t.path)}`} className="pr-2 text-muted hover:text-text" onClick={() => closeTab(t.id)}><X size={13} /></button>}
+              </span>
+            ))}
+            <Button variant="ghost" aria-label="New tab" title="New tab (Ctrl+T)" onClick={() => newTab()}><Plus size={15} /></Button>
+            <Button variant="ghost" className="ml-auto" aria-pressed={second !== null} onClick={() => { setSecond(second === null ? tab.path : null); setSide(0) }}>
+              <Columns2 size={15} aria-hidden />{second === null ? 'Split view' : 'Single view'}
             </Button>
-          ))}
-          {disks.data?.map(d => (
-            <Button key={d.mount} variant="ghost" className="justify-start!" onClick={() => go(d.mount)}><HardDrive size={14} aria-hidden />{d.mount}</Button>
-          ))}
-        </nav>
-        <Card className="min-w-0 flex-1 p-2!">
-          <div ref={list} tabIndex={0} role="listbox" aria-label="Files" onKeyDown={keys}
-            aria-activedescendant={current && index >= first && index < last ? `file-${index}` : undefined}
-            onScroll={e => setScroll(e.currentTarget.scrollTop)}
-            className="h-[calc(100vh-19rem)] min-h-60 overflow-y-auto">
-            <State loading={!!path && !listing && !error} error={error}
-              empty={!!source && !items.length && (needle ? 'No matches.' : 'This folder is empty.')}>
-              <div className="relative" style={{ height: items.length * rowHeight }}>
-                {items.slice(first, last).map((i, n) => (
-                  <div key={i.path} id={`file-${first + n}`} role="option" aria-selected={current?.path === i.path}
-                    onClick={() => { setSelected(i); list.current?.focus() }} onDoubleClick={() => void open(i)}
-                    style={{ top: (first + n) * rowHeight, height: rowHeight }}
-                    className={`absolute inset-x-0 flex cursor-default items-center gap-3 rounded-md px-2 ${current?.path === i.path ? 'bg-strong text-white' : 'hover:bg-hover'}`}>
-                    {isImage(i.name) && !i.isDir
-                      ? <Thumb id={`t:${i.modified}:${i.path}`} load={() => api.thumbnail(i.path, i.modified, false)} fallback={icon(i)} className="size-7 rounded" />
-                      : <span className="grid size-7 shrink-0 place-items-center">{icon(i)}</span>}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{i.name}</span>
-                      {found && <span className="block truncate text-xs opacity-70">{i.path}</span>}
-                    </span>
-                    <span className="hidden text-xs opacity-70 lg:block">{new Date(i.modified * 1000).toLocaleDateString()}</span>
-                    <span className="w-20 text-right text-xs tabular-nums opacity-70">{i.isDir ? '' : bytes(i.size)}</span>
-                  </div>
-                ))}
-              </div>
-            </State>
           </div>
-          <footer className="flex flex-wrap items-center gap-2 border-t border-line pt-2 text-xs text-muted">
-            <span role="status" className="mr-auto">
-              {searching ? 'Searching…' : `${items.length} items`}{source?.truncated ? ' (not all shown)' : ''} · Space previews, Enter opens
-            </span>
-            {current && <>
-              <Button onClick={() => setLooking(true)}>Preview</Button>
-              <Button onClick={() => run(() => api.reveal(current.path))}>Show in Explorer</Button>
-              <Button onClick={() => run(() => navigator.clipboard.writeText(current.path), 'Path copied')}>Copy path</Button>
-              {!current.isDir && <Button onClick={() => run(async () => navigator.clipboard.writeText(await api.sha256(current.path)), 'SHA-256 copied')}>Copy SHA-256</Button>}
-              {!current.isDir && <Button variant="danger" onClick={() => recycle(current)}>Recycle…</Button>}
-            </>}
-          </footer>
-        </Card>
-      </div>
-      {looking && current && (
-        <QuickLook item={current} onMove={step => select(index + step)} onClose={() => setLooking(false)}
-          onOpen={() => { setLooking(false); void open(current) }} />
+          <div className="flex items-start gap-2">
+            <nav aria-label="Places" className="flex w-32 shrink-0 flex-col gap-0.5">
+              {places.data?.map(p => place(p.path, p.name, Folder))}
+              {disks.data?.map(d => place(d.mount, d.mount, HardDrive))}
+              {favourites.length > 0 && <p className="mt-2 px-3 text-[11px] tracking-wider text-muted uppercase">Favourites</p>}
+              {favourites.map(f => (
+                <div key={f} {...drop(f)} className="group flex items-center">
+                  <Button variant="ghost" className="min-w-0 flex-1 justify-start!" title={f} onClick={() => show(f)}>
+                    <Star size={14} aria-hidden className="shrink-0" /><span className="truncate">{label(f)}</span>
+                  </Button>
+                  <button type="button" aria-label={`Remove ${label(f)} from favourites`} className="text-muted opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    onClick={() => setFavourites(favourites.filter(x => x !== f))}><X size={13} /></button>
+                </div>
+              ))}
+            </nav>
+            <FilePane key={tab.id} path={tab.path} active={second === null || side === 0} onActivate={() => setSide(0)}
+              onPath={path => setTabs(all => all.map(t => (t.id === tab.id ? { ...t, path } : t)))} onNewTab={newTab} onFavourite={favourite} />
+            {second !== null && (
+              <FilePane key="second" path={second} active={side === 1} onActivate={() => setSide(1)} onPath={setSecond} onNewTab={newTab} onFavourite={favourite} />
+            )}
+          </div>
+        </div>
       )}
-    </>
+    </State>
   )
 }

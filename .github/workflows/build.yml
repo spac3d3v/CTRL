@@ -81,7 +81,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: New look and logo, Ctrl+K search, a Tools page and accent colours.
+          releaseBody: A full file explorer with copy, move, rename, zip, tabs, split view, grid view and media previews.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

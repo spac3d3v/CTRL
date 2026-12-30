@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crumbs, isImage, runsCode, sortFiles, visibleRange } from './files'
+import { crumbs, isImage, mediaKind, runsCode, select, sortFiles, visibleRange } from './files'
 
 const file = (name: string, size = 1, isDir = false) => ({ name, size, isDir, path: name, modified: 0, hidden: false })
 
@@ -16,6 +16,15 @@ describe('files', () => {
     expect(visibleRange(0, 360, 36, 50000)).toEqual([0, 15])
     expect(visibleRange(36000, 360, 36, 50000)).toEqual([995, 1015])
     expect(visibleRange(99999, 360, 36, 3)).toEqual([3, 3])
+  })
+  it('selects like Explorer', () => {
+    const order = ['a', 'b', 'c', 'd']
+    const one = select(order, new Set(), undefined, 'b', false, false)
+    expect([...select(order, one.selected, one.anchor, 'd', false, true).selected]).toEqual(['b', 'c', 'd'])
+    expect([...select(order, one.selected, one.anchor, 'd', true, false).selected]).toEqual(['b', 'd'])
+    expect([...select(order, one.selected, one.anchor, 'b', true, false).selected]).toEqual([])
+    expect(mediaKind('A.MP4')).toBe('video')
+    expect(mediaKind('a.txt')).toBeNull()
   })
   it('recognises images and runnable files', () => {
     expect(isImage('A.JPG')).toBe(true)

@@ -1,6 +1,6 @@
 //! File explorer: list, search, open and recycle.
 use crate::util::{shell_open, text, Result};
-use ctrl_core::{browse, dupes};
+use ctrl_core::browse;
 use std::path::Path;
 use std::sync::{atomic::{AtomicBool, Ordering}, Mutex};
 
@@ -78,15 +78,8 @@ pub fn sha256(path: &str) -> Result<String> {
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Single files only, never folders or anything under Windows or application folders.
-pub fn recycle(path: &str) -> Result<()> {
-    let p = local(path)?;
-    let meta = std::fs::symlink_metadata(p).map_err(text("Cannot read file"))?;
-    if !meta.is_file() {
-        return Err("Only single files can be recycled here.".into());
-    }
-    if dupes::is_excluded(p) {
-        return Err("CTRL does not remove files from system or application folders.".into());
-    }
-    crate::duplicates::recycle_file(path)
+/// Video and audio that the preview can play.
+pub fn is_media(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [".mp4", ".webm", ".m4v", ".mov", ".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac"].iter().any(|e| lower.ends_with(e))
 }

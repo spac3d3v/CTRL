@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { File, Folder } from 'lucide-react'
+import { convertFileSrc } from '@tauri-apps/api/core'
 import { api } from '../lib/api'
+import { mediaKind } from '../lib/files'
 import { bytes } from '../lib/format'
 import type { FileItem } from '../lib/types'
 import { Thumb } from './Thumb'
@@ -14,15 +16,24 @@ export function QuickLook({ item, onMove, onOpen, onClose }: {
   const [text, setText] = useState<{ path: string; body: string }>()
 
   useEffect(() => { dialog.current?.showModal(); dialog.current?.focus() }, [])
+  const kind = item.isDir ? null : mediaKind(item.name)
+  const [media, setMedia] = useState<{ path: string; url: string }>()
   useEffect(() => {
-    if (item.isDir) return
+    if (!kind) return
+    let live = true
+    api.allowMedia(item.path).then(() => { if (live) setMedia({ path: item.path, url: convertFileSrc(item.path) }) }, () => {})
+    return () => { live = false }
+  }, [item.path, kind])
+
+  useEffect(() => {
+    if (item.isDir || kind) return
     let live = true
     // A short delay avoids reading files that are only being arrowed past.
     const timer = window.setTimeout(() => {
       api.previewText(item.path).then(body => { if (live && body) setText({ path: item.path, body }) }, () => {})
     }, 80)
     return () => { live = false; window.clearTimeout(timer) }
-  }, [item.path, item.isDir])
+  }, [item.path, item.isDir, kind])
 
   const body = text?.path === item.path ? text.body : undefined
   const Icon = item.isDir ? Folder : File
@@ -45,7 +56,9 @@ export function QuickLook({ item, onMove, onOpen, onClose }: {
         <Button variant="ghost" onClick={onClose} aria-label="Close preview">✕</Button>
       </header>
       <div key={item.path} className="page h-[60vh]">
-        {body
+        {media?.path === item.path && kind === 'video' ? <video src={media.url} controls autoPlay className="h-full w-full bg-black" />
+          : media?.path === item.path && kind === 'audio' ? <div className="grid h-full place-items-center"><audio src={media.url} controls autoPlay /></div>
+          : body
           ? <pre className="h-full overflow-auto p-4 text-xs whitespace-pre-wrap select-text">{body}</pre>
           : <Thumb id={`p:${item.modified}:${item.path}`} load={() => api.thumbnail(item.path, item.modified, true)}
               fallback={<Icon size={96} className="text-muted" />} className="h-full w-full p-4" />}

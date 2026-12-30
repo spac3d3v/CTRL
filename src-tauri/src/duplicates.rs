@@ -43,7 +43,7 @@ fn identity(path: &Path) -> Option<(u64, u64)> {
 }
 
 /// Only internal drives are sure to have a Recycle Bin.
-fn on_fixed_drive(path: &str) -> bool {
+pub fn on_fixed_drive(path: &str) -> bool {
     let b = path.as_bytes();
     if b.len() < 3 || b[1] != b':' {
         return false;

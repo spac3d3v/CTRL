@@ -37,3 +37,25 @@ export function crumbs(path: string): { label: string; path: string }[] {
   rest.forEach((label, i) => out.push({ label, path: `${drive}\\${rest.slice(0, i + 1).join('\\')}` }))
   return out
 }
+
+const AUDIO = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac']
+const VIDEO = ['mp4', 'webm', 'm4v', 'mov']
+export const mediaKind = (name: string) =>
+  VIDEO.includes(extension(name)) ? 'video' as const : AUDIO.includes(extension(name)) ? 'audio' as const : null
+export const isZip = (name: string) => extension(name) === 'zip'
+
+/** Click, Ctrl+click and Shift+click, as in Explorer. */
+export function select(order: string[], selected: Set<string>, anchor: string | undefined, target: string, ctrl: boolean, shift: boolean) {
+  const a = anchor ? order.indexOf(anchor) : -1
+  const b = order.indexOf(target)
+  if (shift && a >= 0 && b >= 0) {
+    const range = order.slice(Math.min(a, b), Math.max(a, b) + 1)
+    return { selected: new Set(ctrl ? [...selected, ...range] : range), anchor }
+  }
+  if (ctrl) {
+    const next = new Set(selected)
+    if (!next.delete(target)) next.add(target)
+    return { selected: next, anchor: target }
+  }
+  return { selected: new Set([target]), anchor: target }
+}
