@@ -24,7 +24,12 @@ function Updates() {
       setStatus(`Version ${update.version} is available.`)
       if (await confirm(`Install CTRL ${update.version}?`, `${update.notes}\n\nCTRL will close, update and reopen.`, 'Install')) {
         setStatus('Downloading…')
-        if (!(await run(api.installUpdate))) setStatus(`Version ${update.version} was not installed.`)
+        // Keep the reason on screen; a passing message is easy to miss.
+        try {
+          await api.installUpdate()
+        } catch (e) {
+          setStatus(`Version ${update.version} was not installed. ${String(e)}`)
+        }
       }
     }
     setBusy(false)

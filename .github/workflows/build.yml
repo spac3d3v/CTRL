@@ -49,7 +49,9 @@ jobs:
         run: |
           $dir = Join-Path $env:APPDATA 'app.ctrl.desktop'
           New-Item -ItemType Directory -Force $dir | Out-Null
-          '{"widgets":["clock","system","network","disks","volume","apps","notes"]}' | Set-Content (Join-Path $dir 'config.json')
+          '{"phoneAccess":true,"widgets":["clock","system","network","disks","volume","apps","notes"]}' | Set-Content (Join-Path $dir 'config.json')
+          $key = '0123456789abcdef0123456789abcdef'
+          Set-Content (Join-Path $dir 'phone.key') $key
           Add-Type -Namespace Ctrl -Name Win -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);'
           $p = Start-Process src-tauri/target/release/ctrl.exe -PassThru
           Start-Sleep 30
@@ -57,7 +59,10 @@ jobs:
           $count = 0
           $w = [IntPtr]::Zero
           while (($w = [Ctrl.Win]::FindWindowEx([IntPtr]::Zero, $w, [NullString]::Value, 'CTRL widget')) -ne [IntPtr]::Zero) { $count++ }
+          $stats = Invoke-RestMethod "http://127.0.0.1:47831/$key/stats" -TimeoutSec 10
+          "Phone view answered: processor $($stats.cpu)%, memory $($stats.memoryUsed) bytes."
           $p.Kill()
+          if (-not $stats.memoryTotal) { throw 'Phone view returned no readings' }
           if ($count -ne 7) { throw "Expected 7 widget windows, found $count" }
           'CTRL was still running after 30 seconds with 7 widget windows.'
 
@@ -89,7 +94,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: Desktop widgets, shortcuts that work everywhere, a tray icon and Windows preferences on the new Desktop page.
+          releaseBody: Watch your PC's usage on your phone over Wi-Fi, and update errors now stay on screen.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

@@ -2,6 +2,7 @@
 mod apps;
 mod controls;
 mod desktop;
+mod phone;
 mod tweaks;
 mod duplicates;
 mod fileops;
@@ -39,6 +40,7 @@ struct AppState {
     /// One reading shared by the window and the widgets.
     last_metrics: Mutex<Option<(Instant, metrics::Metrics)>>,
     desktop: desktop::Desktop,
+    phone: phone::Phone,
 }
 
 /// A panic elsewhere must not make the whole app unusable.
@@ -79,17 +81,7 @@ fn launch_and_record(s: &AppState, known: &[apps::App], id: &str) -> Result<()> 
 
 #[tauri::command]
 async fn get_metrics(app: AppHandle) -> Result<metrics::Metrics> {
-    with(app, |s| {
-        let mut last = lock(&s.last_metrics);
-        if let Some((at, m)) = last.as_ref() {
-            if at.elapsed() < Duration::from_millis(900) {
-                return Ok(m.clone());
-            }
-        }
-        let fresh = lock(&s.sampler).sample()?;
-        *last = Some((Instant::now(), fresh.clone()));
-        Ok(fresh)
-    })
+    with(app, sample_metrics)
     .await
 }
 
@@ -106,6 +98,29 @@ async fn terminate_process(app: AppHandle, pid: u32, started: u64) -> Result<()>
 #[tauri::command]
 fn get_config(state: State<'_, AppState>) -> Config {
     lock(&state.config).clone()
+}
+
+/// One reading, shared by everything that shows it.
+fn sample_metrics(state: &AppState) -> Result<metrics::Metrics> {
+    let mut last = lock(&state.last_metrics);
+    if let Some((at, m)) = last.as_ref() {
+        if at.elapsed() < Duration::from_millis(900) {
+            return Ok(m.clone());
+        }
+    }
+    let fresh = lock(&state.sampler).sample()?;
+    *last = Some((Instant::now(), fresh.clone()));
+    Ok(fresh)
+}
+
+#[tauri::command]
+async fn phone_link(app: AppHandle) -> Result<phone::Link> {
+    with(app, phone::link).await
+}
+
+#[tauri::command]
+async fn new_phone_link(app: AppHandle) -> Result<()> {
+    blocking(move || phone::reset(&app)).await
 }
 
 #[tauri::command]
@@ -465,6 +480,8 @@ pub fn run() {
                 }
             }
             let positions = app.path().app_config_dir()?.join("widgets.json");
+            let phone_key = app.path().app_config_dir()?.join("phone.key");
+            let phone_on = config.phone_access;
             let apps_cache = app.path().app_cache_dir()?.join("apps.json");
             let cached: Vec<apps::App> = std::fs::read(&apps_cache)
                 .ok()
@@ -485,7 +502,9 @@ pub fn run() {
                 apps_cache,
                 last_metrics: Mutex::default(),
                 desktop: desktop::Desktop::load(positions),
+                phone: phone::Phone::new(phone_key),
             });
+            phone::apply(app.handle(), phone_on);
             desktop::start(app.handle())?;
             Ok(())
         })
@@ -498,7 +517,7 @@ pub fn run() {
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
             list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_items, transfer_items, rename_item, new_item, compress_items, extract_zip, allow_media, thumbnail, app_icon,
             updates::check_update, updates::install_update,
-            get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
+            phone_link, new_phone_link, get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

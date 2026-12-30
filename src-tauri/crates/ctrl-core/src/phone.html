@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0d12">
+<title>CTRL</title>
+<style>
+  body{margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 24px;background:#0d0d12;color:#eee;font:16px system-ui,sans-serif}
+  h1{font-size:20px;margin:0}
+  .muted{color:#9a9aa8;font-size:13px}
+  section{background:#17171f;border:1px solid #2a2a36;border-radius:16px;padding:14px;margin-top:12px}
+  .row{display:flex;justify-content:space-between;gap:12px}
+  .big{font-size:30px;font-weight:600}
+  .bar{height:8px;border-radius:8px;background:#2a2450;margin:8px 0}
+  .bar i{display:block;height:100%;border-radius:8px;background:#9b7cff}
+  svg{width:100%;height:48px}
+  polyline{fill:none;stroke:#9b7cff;stroke-width:2;vector-effect:non-scaling-stroke}
+  .lost section{opacity:.4}
+</style>
+</head>
+<body>
+<h1 id="name">CTRL</h1>
+<p class="muted" id="status" role="status">Connecting…</p>
+<div id="cards"></div>
+<script>
+const history = { Processor: [], Memory: [] }
+const $ = id => document.getElementById(id)
+const size = n => { const u = ['B','KB','MB','GB','TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++ } return (i > 1 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i] }
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+
+function card(title, value, detail, percent, series) {
+  const s = el('section'), top = el('div', 'row')
+  top.append(el('span', '', title), el('span', 'muted', detail))
+  s.append(top, el('div', 'big', value))
+  if (percent !== null) {
+    const bar = el('div', 'bar'), fill = el('i')
+    fill.style.width = Math.max(0, Math.min(100, percent)) + '%'
+    bar.append(fill); s.append(bar)
+  }
+  if (series) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'polyline')
+    svg.setAttribute('viewBox', '0 0 59 100'); svg.setAttribute('preserveAspectRatio', 'none')
+    line.setAttribute('points', series.map((v, i) => (60 - series.length + i) + ',' + (100 - v)).join(' '))
+    svg.append(line); s.append(svg)
+  }
+  return s
+}
+
+function show(m) {
+  const memory = m.memoryUsed / m.memoryTotal * 100
+  for (const [k, v] of [['Processor', m.cpu], ['Memory', memory]]) { history[k].push(v); if (history[k].length > 60) history[k].shift() }
+  const cards = [
+    card('Processor', Math.round(m.cpu) + '%', m.cpuName, m.cpu, history.Processor),
+    card('Memory', Math.round(memory) + '%', size(m.memoryUsed) + ' of ' + size(m.memoryTotal), memory, history.Memory),
+  ]
+  if (m.gpu !== null) cards.push(card('Graphics', Math.round(m.gpu) + '%', '', m.gpu))
+  cards.push(card('Network', '↓ ' + size(m.download) + '/s', '↑ ' + size(m.upload) + '/s', null))
+  for (const d of m.disks) if (d.total) cards.push(card('Drive ' + d.mount, size(d.free) + ' free', size(d.total), (1 - d.free / d.total) * 100))
+  if (m.battery && m.battery.percent !== null) cards.push(card('Battery', m.battery.percent + '%', m.battery.charging ? 'Charging' : '', m.battery.percent))
+  $('cards').replaceChildren(...cards)
+  $('name').textContent = m.name || 'CTRL'
+  const h = Math.floor(m.uptime / 3600)
+  $('status').textContent = 'Live. On for ' + (h >= 24 ? Math.floor(h / 24) + (h < 48 ? ' day ' : ' days ') : '') + (h % 24) + ' h ' + Math.floor(m.uptime % 3600 / 60) + ' min'
+}
+
+async function tick() {
+  if (!document.hidden) {
+    try {
+      const r = await fetch('stats', { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined })
+      if (!r.ok) throw new Error()
+      show(await r.json())
+      document.body.className = ''
+    } catch {
+      document.body.className = 'lost'
+      $('status').textContent = 'Cannot reach the PC. Is it awake, is CTRL running, and is this phone on the same Wi-Fi?'
+    }
+  }
+  setTimeout(tick, 2000)
+}
+tick()
+</script>
+</body>
+</html>

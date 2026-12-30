@@ -29,7 +29,7 @@ const PAGES = [
   { id: 'controls', label: 'Quick Controls', about: 'Sound, brightness and power', group: 'Do', Icon: SlidersHorizontal, View: Controls },
   { id: 'automation', label: 'Automation', about: 'Start several things with one click', group: 'Do', Icon: Workflow, View: Automation },
   { id: 'tools', label: 'Tools', about: 'Handy extras that stay on your PC', group: 'Do', Icon: Wrench, View: Tools },
-  { id: 'desktop', label: 'Desktop', about: 'Widgets, shortcuts and Windows preferences', group: 'Do', Icon: MonitorSmartphone, View: Desktop },
+  { id: 'desktop', label: 'Desktop', about: 'Widgets, phone view, shortcuts and Windows preferences', group: 'Do', Icon: MonitorSmartphone, View: Desktop },
   { id: 'settings', label: 'Settings', about: 'Make CTRL yours', group: '', Icon: Cog, View: SettingsPage },
 ]
 

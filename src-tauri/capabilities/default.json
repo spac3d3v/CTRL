@@ -57,6 +57,8 @@
     "allow-compress-items",
     "allow-extract-zip",
     "allow-allow-media",
+    "allow-phone-link",
+    "allow-new-phone-link",
     "allow-get-volume",
     "allow-set-widget",
     "allow-show-main",

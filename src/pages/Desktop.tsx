@@ -24,6 +24,7 @@ export default function Desktop() {
   const live = useLoad(api.config, 2000)
   const failed = useLoad(api.shortcutErrors, 3000)
   const open = live.data?.widgets ?? config.widgets
+  const phone = useLoad(api.phoneLink, 3000)
 
   const widget = async (kind: string) => {
     await run(async () => setConfig({ ...config, widgets: await api.setWidget(kind, !open.includes(kind)) }))
@@ -64,6 +65,29 @@ export default function Desktop() {
           {check('Ctrl+Shift+Alt+1 to 9 open your pinned apps', config.shortcutPinned, () => update({ shortcutPinned: !config.shortcutPinned }))}
           {check('Keep CTRL running next to the clock when I close it', config.closeToTray, () => update({ closeToTray: !config.closeToTray }), 'Shortcuts only work while CTRL is running. Quit from the icon by the clock.')}
         </div>
+      </Card>
+      <Card title="Watch this PC on your phone">
+        {check('Turn on the phone view', config.phoneAccess, async () => { await update({ phoneAccess: !config.phoneAccess }); await phone.reload() },
+          'View only: processor, memory, graphics, network, drives and battery.')}
+        {config.phoneAccess && phone.data?.error && <p className="mt-2 text-danger">{phone.data.error}</p>}
+        {config.phoneAccess && phone.data?.qr && phone.data.url && (
+          <div className="mt-3 flex flex-wrap items-start gap-4">
+            <img alt="QR code for the phone view" className="size-56 rounded-lg bg-white" src={`data:image/svg+xml,${encodeURIComponent(phone.data.qr)}`} />
+            <div className="min-w-56 flex-1 space-y-2">
+              <ol className="list-decimal pl-5">
+                <li>Connect your phone to the same Wi-Fi as this PC.</li>
+                <li>Scan the code with the phone camera.</li>
+                <li>Use the browser menu, then “Add to Home screen”, to keep it like an app.</li>
+              </ol>
+              <p className="text-xs break-all text-muted select-text">{phone.data.url}</p>
+              <p className="text-xs text-muted">If Windows Firewall asks, allow CTRL on private networks only. Use this on your own Wi-Fi: the connection is not encrypted, and anyone with the link can see these readings.</p>
+              <div className="flex gap-2">
+                <Button onClick={() => run(() => navigator.clipboard.writeText(phone.data!.url!), 'Link copied')}>Copy link</Button>
+                <Button onClick={async () => { if (await confirm('Make a new link?', 'Phones using the old link will need to scan again.', 'New link')) { await run(api.newPhoneLink); await phone.reload() } }}>New link</Button>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
       <Card title="Windows preferences">
         <State loading={tweaks.loading} error={tweaks.error}>

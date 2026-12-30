@@ -48,6 +48,8 @@ pub struct Config {
     pub shortcut_mute: String,
     /// Ctrl+Shift+Alt+1 to 9 open the pinned apps.
     pub shortcut_pinned: bool,
+    /// Lets a phone on the same network watch this PC. Off unless chosen.
+    pub phone_access: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -101,6 +103,7 @@ impl Default for Config {
             shortcut_widgets: "Ctrl+Alt+W".into(),
             shortcut_mute: "Ctrl+Alt+M".into(),
             shortcut_pinned: false,
+            phone_access: false,
         }
     }
 }

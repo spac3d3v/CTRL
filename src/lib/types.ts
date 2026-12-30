@@ -11,7 +11,9 @@ export interface Config {
   groups: Group[]; routines: Routine[]
   widgets: string[]; widgetsOnTop: boolean; closeToTray: boolean
   shortcutSearch: string; shortcutWidgets: string; shortcutMute: string; shortcutPinned: boolean
+  phoneAccess: boolean
 }
+export interface PhoneLink { url: string | null; qr: string | null; error: string | null }
 export interface Tweak { id: string; on: boolean }
 export interface App { id: string; name: string; location: string | null }
 export interface Step { label: string; error: string | null }

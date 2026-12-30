@@ -207,6 +207,9 @@ pub fn config_changed(app: &AppHandle, before: &Config, now: &Config) {
     if pins || keys(before) != keys(now) {
         register(app, now);
     }
+    if before.phone_access != now.phone_access {
+        crate::phone::apply(app, now.phone_access);
+    }
     if before.widgets_on_top != now.widgets_on_top {
         for (label, window) in app.webview_windows() {
             if label.starts_with("widget-") {
@@ -284,7 +287,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         (None, WindowEvent::CloseRequested { api, .. }) => {
             let stay = {
                 let config = lock(&state.config);
-                config.close_to_tray || !config.widgets.is_empty()
+                config.close_to_tray || config.phone_access || !config.widgets.is_empty()
             };
             if stay {
                 api.prevent_close();

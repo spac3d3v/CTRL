@@ -45,14 +45,15 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## New in 0.7.0
+
+- **Phone view:** watch this PC's usage on your phone over your own Wi-Fi. Turn it on under
+  **Desktop** and scan the code. It is view only, needs no app store and is off by default.
+- A failed update now keeps its error message on screen.
+
 ## New in 0.6.0
 
-- **Desktop** page: widgets (clock, processor and memory, network, drives, volume, pinned apps, notes).
-- Shortcuts that work in any program: search CTRL, show or hide widgets, mute, open pinned apps.
-- A tray icon by the clock, with an option to keep CTRL running after its window is closed.
-- Windows preferences you can switch in CTRL: dark mode, file extensions, hidden files, taskbar and
-  clipboard history. Plus screenshot, lock and sleep.
-- **Files** (0.5.0): copy, move, rename, zip, tabs, split view, grid view and media previews.
+- Desktop widgets, shortcuts that work in any program, a tray icon and Windows preferences.
 
 ## Layout
 
@@ -76,7 +77,9 @@ src-tauri/capabilities/ The only permissions the window is granted
 - The duplicate cleaner compares file contents, ticks nothing for you, keeps at least one copy of each,
   re-checks files first and uses the Recycle Bin. Internal drives only; system, app and cloud-synced
   files are skipped.
-- Nothing requests elevation. No telemetry. It goes online only to check for updates. Data is stored in `%APPDATA%\app.ctrl.desktop\config.json`.
+- Nothing requests elevation. No telemetry. It goes online only to check for updates.
+- The phone view answers only devices on the local network that have the secret link, and only with
+  readings. It uses plain HTTP, so use it on a network you trust. Data is stored in `%APPDATA%\app.ctrl.desktop\config.json`.
 
 ## Limits
 
@@ -111,6 +114,7 @@ src-tauri/capabilities/ The only permissions the window is granted
 - [ ] Files: on test copies, try copy, move, rename, zip, unzip, drag and drop, and recycle then restore
 - [ ] Files: preview a picture, a video and a song with Space
 - [ ] App icons appear
+- [ ] Phone view: scan the code, then check it stops answering when turned off
 - [ ] Widgets: open each, drag them, restart CTRL and check they return to the same place
 - [ ] Shortcuts work while another program is in front
 - [ ] Each Windows preference changes Windows and can be switched back
