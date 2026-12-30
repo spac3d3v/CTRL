@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { Activity, AppWindow, FolderOpen, Gauge, HardDrive, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
+import { Activity, AppWindow, FolderOpen, Gauge, HardDrive, MonitorSmartphone, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
 import { api } from './lib/api'
 import logo from './assets/logo.svg'
 import { focusTimer, useTimer } from './lib/timer'
@@ -18,6 +18,7 @@ import Storage from './pages/Storage'
 import Automation from './pages/Automation'
 import SettingsPage from './pages/Settings'
 import Tools from './pages/Tools'
+import Desktop from './pages/Desktop'
 
 const PAGES = [
   { id: 'overview', label: 'Overview', about: 'Your PC at a glance', group: 'Monitor', Icon: Gauge, View: Overview },
@@ -28,6 +29,7 @@ const PAGES = [
   { id: 'controls', label: 'Quick Controls', about: 'Sound, brightness and power', group: 'Do', Icon: SlidersHorizontal, View: Controls },
   { id: 'automation', label: 'Automation', about: 'Start several things with one click', group: 'Do', Icon: Workflow, View: Automation },
   { id: 'tools', label: 'Tools', about: 'Handy extras that stay on your PC', group: 'Do', Icon: Wrench, View: Tools },
+  { id: 'desktop', label: 'Desktop', about: 'Widgets, shortcuts and Windows preferences', group: 'Do', Icon: MonitorSmartphone, View: Desktop },
   { id: 'settings', label: 'Settings', about: 'Make CTRL yours', group: '', Icon: Cog, View: SettingsPage },
 ]
 
@@ -109,12 +111,16 @@ export default function App() {
       }
     }
     window.addEventListener('keydown', keys)
+    // Sent by the system-wide shortcut and the tray menu.
+    const search = () => { if (!document.querySelector('dialog[open]')) setPalette(true) }
+    window.addEventListener('ctrl-search', search)
     const ignore = (e: DragEvent) => e.preventDefault()
     window.addEventListener('dragover', ignore)
     window.addEventListener('drop', ignore)
     focusTimer.whenDone(() => setToast({ text: 'Focus session finished.', bad: false }))
     return () => {
       window.removeEventListener('keydown', keys)
+      window.removeEventListener('ctrl-search', search)
       window.removeEventListener('dragover', ignore)
       window.removeEventListener('drop', ignore)
     }

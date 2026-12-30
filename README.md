@@ -45,11 +45,14 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
-## New in 0.4.0
+## New in 0.6.0
 
-- New logo and design, with accent colours and history graphs on Overview.
-- **Ctrl+K** searches pages, apps, Windows settings and routines.
-- **Tools:** network speed, focus timer, password generator, SHA-256 check and quick notes.
+- **Desktop** page: widgets (clock, processor and memory, network, drives, volume, pinned apps, notes).
+- Shortcuts that work in any program: search CTRL, show or hide widgets, mute, open pinned apps.
+- A tray icon by the clock, with an option to keep CTRL running after its window is closed.
+- Windows preferences you can switch in CTRL: dark mode, file extensions, hidden files, taskbar and
+  clipboard history. Plus screenshot, lock and sleep.
+- **Files** (0.5.0): copy, move, rename, zip, tabs, split view, grid view and media previews.
 
 ## Layout
 
@@ -85,7 +88,9 @@ src-tauri/capabilities/ The only permissions the window is granted
 - **Explorer:** skips links, junctions and cloud-synced folders such as OneDrive, so totals can be
   lower than Windows reports. It stops after 1.5 million items.
 - **Brightness:** needs a laptop panel or a monitor with DDC/CI.
-- No temperature readings or tray icon.
+- No temperature readings.
+- Widgets and shortcuts work only while CTRL is running. Widgets set to stay on the desktop are
+  hidden behind other windows.
 - **Files:** browse, search, preview, open and recycle single files. Copy, move, rename and recycle use the Windows file engine. Windows, program
   and app data folders cannot be changed. Video and audio play in the preview if WebView2 supports the
   format. Dragging files to or from other programs is not supported.
@@ -103,8 +108,12 @@ src-tauri/capabilities/ The only permissions the window is granted
 - [ ] Ending Notepad works; protected processes offer no End button
 - [ ] Folder scan can be stopped; cleanup reports locked files rather than failing
 - [ ] Duplicate cleaner: try a folder of test copies first and restore one from the Recycle Bin
-- [ ] Files: browse, search, picture previews, open and recycle a test file
+- [ ] Files: on test copies, try copy, move, rename, zip, unzip, drag and drop, and recycle then restore
+- [ ] Files: preview a picture, a video and a song with Space
 - [ ] App icons appear
+- [ ] Widgets: open each, drag them, restart CTRL and check they return to the same place
+- [ ] Shortcuts work while another program is in front
+- [ ] Each Windows preference changes Windows and can be switched back
 - [ ] Check for updates finds a newer release and installs it
 - [ ] A routine launches its apps and settings pages
 - [ ] Start at sign-in and start minimised behave after signing out and in

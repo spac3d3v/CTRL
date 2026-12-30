@@ -44,14 +44,22 @@ jobs:
           Get-Content $report
           if ($p.ExitCode -ne 0) { throw 'Self-check failed' }
 
-      - name: Start the app
+      - name: Start the app with every widget
         shell: pwsh
         run: |
+          $dir = Join-Path $env:APPDATA 'app.ctrl.desktop'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          '{"widgets":["clock","system","network","disks","volume","apps","notes"]}' | Set-Content (Join-Path $dir 'config.json')
+          Add-Type -Namespace Ctrl -Name Win -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);'
           $p = Start-Process src-tauri/target/release/ctrl.exe -PassThru
-          Start-Sleep 20
+          Start-Sleep 30
           if ($p.HasExited) { throw "CTRL closed on start with code $($p.ExitCode)" }
+          $count = 0
+          $w = [IntPtr]::Zero
+          while (($w = [Ctrl.Win]::FindWindowEx([IntPtr]::Zero, $w, [NullString]::Value, 'CTRL widget')) -ne [IntPtr]::Zero) { $count++ }
           $p.Kill()
-          'CTRL was still running after 20 seconds.'
+          if ($count -ne 7) { throw "Expected 7 widget windows, found $count" }
+          'CTRL was still running after 30 seconds with 7 widget windows.'
 
       - uses: actions/upload-artifact@v4
         with:
@@ -81,7 +89,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: A full file explorer with copy, move, rename, zip, tabs, split view, grid view and media previews.
+          releaseBody: Desktop widgets, shortcuts that work everywhere, a tray icon and Windows preferences on the new Desktop page.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

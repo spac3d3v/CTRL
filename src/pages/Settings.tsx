@@ -8,7 +8,7 @@ import type { Config } from '../lib/types'
 import { Button, Card, Note, State, inputClass } from '../components/ui'
 
 const CARDS: Record<string, string> = { cpu: 'CPU', memory: 'Memory', gpu: 'GPU', network: 'Network', disk: 'Disk', power: 'Battery', uptime: 'Uptime' }
-const START: Record<string, string> = { overview: 'Overview', controls: 'Quick Controls', apps: 'Apps', files: 'Files', performance: 'Performance', storage: 'Storage', automation: 'Automation', tools: 'Tools' }
+const START: Record<string, string> = { overview: 'Overview', controls: 'Quick Controls', apps: 'Apps', files: 'Files', performance: 'Performance', storage: 'Storage', automation: 'Automation', tools: 'Tools', desktop: 'Desktop' }
 
 function Updates() {
   const { run, confirm } = useStore()

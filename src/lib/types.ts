@@ -9,7 +9,10 @@ export interface Config {
   theme: 'dark' | 'light' | 'system'; refreshMs: number; trackRecent: boolean; startMinimized: boolean
   startPage: string; cards: string[]; quickActions: string[]; pinned: string[]; recent: string[]
   groups: Group[]; routines: Routine[]
+  widgets: string[]; widgetsOnTop: boolean; closeToTray: boolean
+  shortcutSearch: string; shortcutWidgets: string; shortcutMute: string; shortcutPinned: boolean
 }
+export interface Tweak { id: string; on: boolean }
 export interface App { id: string; name: string; location: string | null }
 export interface Step { label: string; error: string | null }
 export interface StartupEntry { id: string; name: string; command: string; source: string; enabled: boolean; editable: boolean }

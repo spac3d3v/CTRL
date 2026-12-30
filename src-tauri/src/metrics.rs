@@ -6,7 +6,7 @@ use windows::core::w;
 use windows::Win32::System::Performance::*;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Disk {
     pub mount: String,
@@ -17,7 +17,7 @@ pub struct Disk {
     pub removable: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Battery {
     pub percent: Option<u8>,
@@ -27,7 +27,7 @@ pub struct Battery {
     pub saver: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metrics {
     cpu: f32,

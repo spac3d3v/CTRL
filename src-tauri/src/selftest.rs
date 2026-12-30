@@ -1,6 +1,6 @@
 //! `ctrl.exe --selftest report.txt`: read-only checks of the Windows integrations,
 //! run on every GitHub build.
-use crate::{apps, controls, fileops, images, metrics, processes, startup, util};
+use crate::{apps, controls, fileops, images, metrics, processes, startup, tweaks, util};
 
 pub fn run(report: &str) -> bool {
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
@@ -33,6 +33,7 @@ pub fn run(report: &str) -> bool {
     );
     check("startup entries", true, Ok(format!("{} found", startup::list().len())));
     check("controls", true, Ok(controls::summary()));
+    check("windows settings", true, tweaks::self_check());
     check("file operations", true, file_operations());
     let written = std::fs::write(report, lines.join("\n")).is_ok();
     ok && written

@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "widgets",
+  "description": "Desktop widgets: read-only readings, volume, opening apps and moving the widget.",
+  "windows": [
+    "widget-*"
+  ],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "allow-get-metrics",
+    "allow-get-config",
+    "allow-get-disks",
+    "allow-list-apps",
+    "allow-launch-app",
+    "allow-app-icon",
+    "allow-get-volume",
+    "allow-set-volume",
+    "allow-set-mute",
+    "allow-set-widget",
+    "allow-show-main"
+  ]
+}

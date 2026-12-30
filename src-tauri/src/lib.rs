@@ -1,6 +1,8 @@
 //! CTRL backend. Every command validates its own input; the UI is not trusted.
 mod apps;
 mod controls;
+mod desktop;
+mod tweaks;
 mod duplicates;
 mod fileops;
 mod files;
@@ -17,6 +19,7 @@ use ctrl_core::config::{settings_uri, Config};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
 use util::{blocking, shell_open, Result};
 
@@ -33,6 +36,9 @@ struct AppState {
     search: files::Search,
     images: images::Images,
     apps_cache: PathBuf,
+    /// One reading shared by the window and the widgets.
+    last_metrics: Mutex<Option<(Instant, metrics::Metrics)>>,
+    desktop: desktop::Desktop,
 }
 
 /// A panic elsewhere must not make the whole app unusable.
@@ -73,7 +79,18 @@ fn launch_and_record(s: &AppState, known: &[apps::App], id: &str) -> Result<()> 
 
 #[tauri::command]
 async fn get_metrics(app: AppHandle) -> Result<metrics::Metrics> {
-    with(app, |s| lock(&s.sampler).sample()).await
+    with(app, |s| {
+        let mut last = lock(&s.last_metrics);
+        if let Some((at, m)) = last.as_ref() {
+            if at.elapsed() < Duration::from_millis(900) {
+                return Ok(m.clone());
+            }
+        }
+        let fresh = lock(&s.sampler).sample()?;
+        *last = Some((Instant::now(), fresh.clone()));
+        Ok(fresh)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -92,12 +109,16 @@ fn get_config(state: State<'_, AppState>) -> Config {
 }
 
 #[tauri::command]
-fn save_config(state: State<'_, AppState>, mut config: Config) -> Result<Config> {
-    let mut current = lock(&state.config);
-    // Launch history is owned by the backend.
-    config.recent = if config.track_recent { current.recent.clone() } else { vec![] };
-    config.save(&state.config_path)?;
-    *current = config.clone();
+fn save_config(app: AppHandle, state: State<'_, AppState>, mut config: Config) -> Result<Config> {
+    let before = {
+        let mut current = lock(&state.config);
+        // Launch history and open widgets are owned by the backend.
+        config.recent = if config.track_recent { current.recent.clone() } else { vec![] };
+        config.widgets = current.widgets.clone();
+        config.save(&state.config_path)?;
+        std::mem::replace(&mut *current, config.clone())
+    };
+    desktop::config_changed(&app, &before, &config);
     Ok(config)
 }
 
@@ -205,6 +226,42 @@ async fn set_power_plan(id: String) -> Result<()> {
 #[tauri::command]
 fn set_keep_awake(state: State<'_, AppState>, on: bool) -> Result<()> {
     lock(&state.keep_awake).set(on)
+}
+
+#[tauri::command]
+async fn get_volume() -> Result<controls::Volume> {
+    blocking(controls::volume).await
+}
+
+/// Async because creating a window from a blocking command deadlocks on Windows.
+#[tauri::command]
+async fn set_widget(app: AppHandle, kind: String, on: bool) -> Result<Vec<String>> {
+    desktop::set_widget(&app, &kind, on)
+}
+
+#[tauri::command]
+fn show_main(app: AppHandle) {
+    desktop::show_main(&app);
+}
+
+#[tauri::command]
+fn shortcut_errors(state: State<'_, AppState>) -> Vec<String> {
+    lock(&state.desktop.failed).clone()
+}
+
+#[tauri::command]
+async fn get_tweaks() -> Result<Vec<tweaks::Tweak>> {
+    blocking(|| Ok(tweaks::list())).await
+}
+
+#[tauri::command]
+async fn set_tweak(id: String, on: bool) -> Result<()> {
+    blocking(move || tweaks::set(&id, on)).await
+}
+
+#[tauri::command]
+async fn system_action(action: String) -> Result<()> {
+    blocking(move || tweaks::action(&action)).await
 }
 
 #[tauri::command]
@@ -391,21 +448,23 @@ pub fn run() {
     }
     let result = tauri::Builder::default()
         // Must be registered first. A second copy would overwrite the first one's settings.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| desktop::show_main(app)))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .on_window_event(desktop::on_window_event)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config_path = app.path().app_config_dir()?.join("config.json");
             let (config, config_warning) = Config::load(&config_path);
             if config.start_minimized && std::env::args().any(|a| a == "--autostart") {
                 if let Some(window) = app.get_webview_window("main") {
-                    window.minimize()?;
+                    if config.close_to_tray {
+                        window.hide()?;
+                    } else {
+                        window.minimize()?;
+                    }
                 }
             }
+            let positions = app.path().app_config_dir()?.join("widgets.json");
             let apps_cache = app.path().app_cache_dir()?.join("apps.json");
             let cached: Vec<apps::App> = std::fs::read(&apps_cache)
                 .ok()
@@ -424,7 +483,10 @@ pub fn run() {
                 search: files::Search::default(),
                 images: images::Images::default(),
                 apps_cache,
+                last_metrics: Mutex::default(),
+                desktop: desktop::Desktop::load(positions),
             });
+            desktop::start(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -435,7 +497,8 @@ pub fn run() {
             cleanup_scan, cleanup_delete, get_autostart, set_autostart, get_diagnostics,
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
             list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_items, transfer_items, rename_item, new_item, compress_items, extract_zip, allow_media, thumbnail, app_icon,
-            updates::check_update, updates::install_update
+            updates::check_update, updates::install_update,
+            get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

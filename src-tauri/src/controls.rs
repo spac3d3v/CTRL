@@ -53,7 +53,7 @@ fn endpoint() -> Result<IAudioEndpointVolume> {
     }
 }
 
-fn volume() -> Result<Volume> {
+pub fn volume() -> Result<Volume> {
     let e = endpoint()?;
     unsafe {
         Ok(Volume {
@@ -73,6 +73,10 @@ pub fn set_volume(level: f32) -> Result<()> {
 
 pub fn set_mute(muted: bool) -> Result<()> {
     unsafe { endpoint()?.SetMute(muted, std::ptr::null()) }.map_err(text("Cannot change mute"))
+}
+
+pub fn toggle_mute() -> Result<()> {
+    set_mute(!volume()?.muted)
 }
 
 // ---- Laptop panels (WMI) ----

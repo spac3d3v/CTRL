@@ -38,6 +38,16 @@ pub struct Config {
     pub recent: Vec<String>,
     pub groups: Vec<Group>,
     pub routines: Vec<Routine>,
+    /// Desktop widgets that are open. Owned by the backend.
+    pub widgets: Vec<String>,
+    pub widgets_on_top: bool,
+    pub close_to_tray: bool,
+    /// System-wide shortcuts, each from a fixed list. Empty means off.
+    pub shortcut_search: String,
+    pub shortcut_widgets: String,
+    pub shortcut_mute: String,
+    /// Ctrl+Shift+Alt+1 to 9 open the pinned apps.
+    pub shortcut_pinned: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -56,6 +66,10 @@ pub struct Routine {
 }
 
 pub const CARDS: &[&str] = &["cpu", "memory", "gpu", "network", "disk", "power", "uptime"];
+pub const WIDGETS: &[&str] = &["clock", "system", "network", "disks", "volume", "apps", "notes"];
+pub const SEARCH_KEYS: &[&str] = &["", "Ctrl+Alt+Space", "Alt+Shift+Space", "Ctrl+Shift+Space"];
+pub const WIDGET_KEYS: &[&str] = &["", "Ctrl+Alt+W", "Ctrl+Shift+Alt+W"];
+pub const MUTE_KEYS: &[&str] = &["", "Ctrl+Alt+M", "Ctrl+Shift+Alt+M"];
 pub const ACCENTS: &[&str] = &["violet", "blue", "teal", "rose", "amber"];
 
 impl Default for Config {
@@ -80,6 +94,13 @@ impl Default for Config {
                 routine("work", "Work Mode"), routine("gaming", "Gaming Mode"),
                 routine("study", "Study Mode"), routine("dev", "Development Mode"),
             ],
+            widgets: vec![],
+            widgets_on_top: false,
+            close_to_tray: false,
+            shortcut_search: "Ctrl+Alt+Space".into(),
+            shortcut_widgets: "Ctrl+Alt+W".into(),
+            shortcut_mute: "Ctrl+Alt+M".into(),
+            shortcut_pinned: false,
         }
     }
 }
@@ -110,7 +131,7 @@ impl Config {
         if !(1000..=60_000).contains(&self.refresh_ms) {
             return Err("Refresh interval must be 1 to 60 seconds.".into());
         }
-        if !["overview", "controls", "apps", "files", "performance", "storage", "automation", "tools"]
+        if !["overview", "controls", "apps", "files", "performance", "storage", "automation", "tools", "desktop"]
             .contains(&self.start_page.as_str())
         {
             return Err("Unknown start page.".into());
@@ -120,6 +141,18 @@ impl Config {
         }
         if self.quick_actions.iter().any(|a| settings_uri(a).is_none()) {
             return Err("Unknown quick action.".into());
+        }
+        if self.widgets.iter().any(|w| !WIDGETS.contains(&w.as_str())) {
+            return Err("Unknown widget.".into());
+        }
+        for (value, allowed) in [
+            (&self.shortcut_search, SEARCH_KEYS),
+            (&self.shortcut_widgets, WIDGET_KEYS),
+            (&self.shortcut_mute, MUTE_KEYS),
+        ] {
+            if !allowed.contains(&value.as_str()) {
+                return Err("Unknown shortcut.".into());
+            }
         }
         check_apps(&self.pinned)?;
         check_apps(&self.recent)?;
@@ -217,6 +250,12 @@ mod tests {
         assert!(c.validate().is_err());
         let mut c = Config::default();
         c.routines[0].name = "  ".into();
+        assert!(c.validate().is_err());
+        let mut c = Config::default();
+        c.shortcut_search = "Win+L".into();
+        assert!(c.validate().is_err());
+        let mut c = Config::default();
+        c.widgets = vec!["../x".into()];
         assert!(c.validate().is_err());
     }
 

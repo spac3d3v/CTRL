@@ -8,6 +8,7 @@ fn main() {
         "cleanup_scan", "cleanup_delete", "get_autostart", "set_autostart", "get_diagnostics",
         "list_dir", "preview_text", "file_sha256", "search_files", "cancel_search", "open_file", "recycle_items", "transfer_items", "rename_item", "new_item", "compress_items", "extract_zip", "allow_media", "thumbnail", "app_icon", "check_update", "install_update",
         "duplicate_folders", "duplicate_scan", "duplicate_cancel", "duplicate_remove",
+        "get_volume", "set_widget", "show_main", "shortcut_errors", "get_tweaks", "set_tweak", "system_action",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commands)),

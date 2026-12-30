@@ -56,6 +56,13 @@
     "allow-new-item",
     "allow-compress-items",
     "allow-extract-zip",
-    "allow-allow-media"
+    "allow-allow-media",
+    "allow-get-volume",
+    "allow-set-widget",
+    "allow-show-main",
+    "allow-shortcut-errors",
+    "allow-get-tweaks",
+    "allow-set-tweak",
+    "allow-system-action"
   ]
 }
