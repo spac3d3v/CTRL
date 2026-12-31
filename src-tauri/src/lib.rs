@@ -1,5 +1,6 @@
 //! CTRL backend. Every command validates its own input; the UI is not trusted.
 mod apps;
+mod boost;
 mod controls;
 mod desktop;
 mod phone;
@@ -41,6 +42,7 @@ struct AppState {
     last_metrics: Mutex<Option<(Instant, metrics::Metrics)>>,
     desktop: desktop::Desktop,
     phone: phone::Phone,
+    boost_file: PathBuf,
 }
 
 /// A panic elsewhere must not make the whole app unusable.
@@ -121,6 +123,25 @@ async fn phone_link(app: AppHandle) -> Result<phone::Link> {
 #[tauri::command]
 async fn new_phone_link(app: AppHandle) -> Result<()> {
     blocking(move || phone::reset(&app)).await
+}
+
+#[tauri::command]
+async fn act_on_processes(app: AppHandle, targets: Vec<processes::Target>, act: processes::Act) -> Result<processes::Outcome> {
+    with(app, move |s| lock(&s.processes).apply_all(&targets, act)).await
+}
+
+#[tauri::command]
+async fn boost_status(app: AppHandle) -> Result<boost::Status> {
+    with(app, |s| Ok(boost::status(&s.boost_file))).await
+}
+
+#[tauri::command]
+async fn set_boost(app: AppHandle, on: bool) -> Result<boost::Status> {
+    with(app, move |s| {
+        let mut awake = lock(&s.keep_awake);
+        if on { boost::start(&s.boost_file, &mut awake) } else { boost::stop(&s.boost_file, &mut awake) }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -482,6 +503,7 @@ pub fn run() {
             let positions = app.path().app_config_dir()?.join("widgets.json");
             let phone_key = app.path().app_config_dir()?.join("phone.key");
             let phone_on = config.phone_access;
+            let boost_file = app.path().app_config_dir()?.join("boost.json");
             let apps_cache = app.path().app_cache_dir()?.join("apps.json");
             let cached: Vec<apps::App> = std::fs::read(&apps_cache)
                 .ok()
@@ -503,6 +525,7 @@ pub fn run() {
                 last_metrics: Mutex::default(),
                 desktop: desktop::Desktop::load(positions),
                 phone: phone::Phone::new(phone_key),
+                boost_file,
             });
             phone::apply(app.handle(), phone_on);
             desktop::start(app.handle())?;
@@ -517,7 +540,7 @@ pub fn run() {
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
             list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_items, transfer_items, rename_item, new_item, compress_items, extract_zip, allow_media, thumbnail, app_icon,
             updates::check_update, updates::install_update,
-            phone_link, new_phone_link, get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
+            phone_link, new_phone_link, act_on_processes, boost_status, set_boost, get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

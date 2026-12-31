@@ -3,7 +3,7 @@ members = ["crates/ctrl-core"]
 
 [package]
 name = "ctrl"
-version = "0.7.0"
+version = "0.8.0"
 authors = ["spac3d3v"]
 description = "Windows control centre"
 edition = "2021"

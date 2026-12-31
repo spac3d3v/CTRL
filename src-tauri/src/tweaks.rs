@@ -2,17 +2,22 @@
 //! setting: no administrator rights, and nothing security related.
 use crate::util::{shell_open, text, Result};
 use serde::Serialize;
+use std::ffi::c_void;
+use windows::core::BOOL;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::System::Power::SetSuspendState;
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
-use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, HWND_BROADCAST, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE};
+use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SystemParametersInfoW, HWND_BROADCAST, SMTO_ABORTIFHUNG, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE,
+    SPI_GETCLIENTAREAANIMATION, SPI_SETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WM_SETTINGCHANGE};
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 const THEME: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 const EXPLORER: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 const TASKBAR: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings";
 const CLIPBOARD: &str = r"Software\Microsoft\Clipboard";
+const GAMEBAR: &str = r"Software\Microsoft\GameBar";
+const CAPTURE: &str = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
 
 struct Setting {
     id: &'static str,
@@ -39,6 +44,8 @@ const SETTINGS: &[Setting] = &[
     setting("seconds", EXPLORER, "ShowSecondsInSystemClock", 1, 0, false),
     setting("endTask", TASKBAR, "TaskbarEndTask", 1, 0, false),
     setting("clipboard", CLIPBOARD, "EnableClipboardHistory", 1, 0, false),
+    setting("gameMode", GAMEBAR, "AutoGameModeEnabled", 1, 0, true),
+    setting("recording", CAPTURE, "AppCaptureEnabled", 1, 0, true),
 ];
 
 #[derive(Serialize)]
@@ -73,13 +80,47 @@ fn announce() {
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
 }
 
+/// Window and control animations are not a registry value: Windows has a call for them.
+fn animations() -> bool {
+    let mut on = BOOL(1);
+    // SAFETY: Windows writes one BOOL to the pointer.
+    let _ = unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some((&mut on as *mut BOOL).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0))
+    };
+    on.as_bool()
+}
+
+fn set_animations(on: bool) -> Result<()> {
+    // SAFETY: for this action the value itself is passed in place of a pointer.
+    unsafe {
+        SystemParametersInfoW(SPI_SETCLIENTAREAANIMATION, 0, Some(usize::from(on) as *mut c_void), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
+    }
+    .map_err(text("Windows did not allow that change"))
+}
+
+pub fn get(id: &str) -> Option<bool> {
+    if id == "animations" {
+        return Some(animations());
+    }
+    SETTINGS.iter().find(|s| s.id == id).map(read)
+}
+
 pub fn list() -> Vec<Tweak> {
-    SETTINGS.iter().map(|s| Tweak { id: s.id, on: read(s) }).collect()
+    let mut all: Vec<Tweak> = SETTINGS.iter().map(|s| Tweak { id: s.id, on: read(s) }).collect();
+    all.push(Tweak { id: "animations", on: animations() });
+    all
 }
 
 pub fn set(id: &str, on: bool) -> Result<()> {
+    if id == "animations" {
+        return set_animations(on);
+    }
     let s = SETTINGS.iter().find(|s| s.id == id).ok_or("Unknown setting.")?;
     write(s, on)?;
+    // Game recording is also remembered in a second place.
+    if id == "recording" {
+        write(&setting("", r"System\GameConfigStore", "GameDVR_Enabled", 1, 0, true), on)?;
+    }
     announce();
     // Policy can put a value straight back, so report what is really there.
     if read(s) != on {

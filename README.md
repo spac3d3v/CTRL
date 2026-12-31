@@ -45,6 +45,19 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## New in 0.8.0
+
+A **Boost** page:
+
+- **Game boost:** high performance power, Game Mode, no background recording or sleeping, all undone by Stop.
+- **Speed check:** points out full memory or drives, a busy app, many startup programs and long uptime.
+- **Close apps you are not using:** recognised apps are marked as suggestions. Nothing is ticked or closed
+  for you, and Windows and security processes are not listed.
+- **Slow down** a busy app without closing it.
+- **Speed switches:** Game Mode, game recording, animations and transparency.
+
+Software cannot make hardware faster. These free up what is being wasted.
+
 ## New in 0.7.0
 
 - **Phone view:** watch this PC's usage on your phone over your own Wi-Fi. Turn it on under
@@ -114,6 +127,8 @@ src-tauri/capabilities/ The only permissions the window is granted
 - [ ] Files: on test copies, try copy, move, rename, zip, unzip, drag and drop, and recycle then restore
 - [ ] Files: preview a picture, a video and a song with Space
 - [ ] App icons appear
+- [ ] Boost: start and stop, then check the power plan is as before
+- [ ] Boost: close and slow down a test app such as Notepad
 - [ ] Phone view: scan the code, then check it stops answering when turned off
 - [ ] Widgets: open each, drag them, restart CTRL and check they return to the same place
 - [ ] Shortcuts work while another program is in front

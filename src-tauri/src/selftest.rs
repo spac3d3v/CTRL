@@ -34,6 +34,8 @@ pub fn run(report: &str) -> bool {
     check("startup entries", true, Ok(format!("{} found", startup::list().len())));
     check("controls", true, Ok(controls::summary()));
     check("windows settings", true, tweaks::self_check());
+    check("game boost", true, crate::boost::self_check());
+    check("process speed", true, processes::self_check());
     check("file operations", true, file_operations());
     let written = std::fs::write(report, lines.join("\n")).is_ok();
     ok && written

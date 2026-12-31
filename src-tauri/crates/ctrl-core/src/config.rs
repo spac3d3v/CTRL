@@ -134,7 +134,7 @@ impl Config {
         if !(1000..=60_000).contains(&self.refresh_ms) {
             return Err("Refresh interval must be 1 to 60 seconds.".into());
         }
-        if !["overview", "controls", "apps", "files", "performance", "storage", "automation", "tools", "desktop"]
+        if !["overview", "controls", "apps", "files", "performance", "storage", "automation", "tools", "desktop", "boost"]
             .contains(&self.start_page.as_str())
         {
             return Err("Unknown start page.".into());

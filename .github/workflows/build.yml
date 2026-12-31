@@ -94,7 +94,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: Watch your PC's usage on your phone over Wi-Fi, and update errors now stay on screen.
+          releaseBody: A new Boost page with game boost, a speed check, closing or slowing apps you are not using, and speed switches.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

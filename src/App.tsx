@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { Activity, AppWindow, FolderOpen, Gauge, HardDrive, MonitorSmartphone, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
+import { Activity, AppWindow, FolderOpen, Gauge, HardDrive, MonitorSmartphone, Rocket, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
 import { api } from './lib/api'
 import logo from './assets/logo.svg'
 import { focusTimer, useTimer } from './lib/timer'
@@ -19,6 +19,7 @@ import Automation from './pages/Automation'
 import SettingsPage from './pages/Settings'
 import Tools from './pages/Tools'
 import Desktop from './pages/Desktop'
+import Boost from './pages/Boost'
 
 const PAGES = [
   { id: 'overview', label: 'Overview', about: 'Your PC at a glance', group: 'Monitor', Icon: Gauge, View: Overview },
@@ -29,6 +30,7 @@ const PAGES = [
   { id: 'controls', label: 'Quick Controls', about: 'Sound, brightness and power', group: 'Do', Icon: SlidersHorizontal, View: Controls },
   { id: 'automation', label: 'Automation', about: 'Start several things with one click', group: 'Do', Icon: Workflow, View: Automation },
   { id: 'tools', label: 'Tools', about: 'Handy extras that stay on your PC', group: 'Do', Icon: Wrench, View: Tools },
+  { id: 'boost', label: 'Boost', about: 'Speed check, game boost and closing apps you are not using', group: 'Do', Icon: Rocket, View: Boost },
   { id: 'desktop', label: 'Desktop', about: 'Widgets, phone view, shortcuts and Windows preferences', group: 'Do', Icon: MonitorSmartphone, View: Desktop },
   { id: 'settings', label: 'Settings', about: 'Make CTRL yours', group: '', Icon: Cog, View: SettingsPage },
 ]
@@ -164,7 +166,7 @@ export default function App() {
               <h1 className="text-2xl font-semibold tracking-tight">{view.label}</h1>
               <p className="text-muted">{view.about}</p>
             </header>
-            <view.View />
+            <view.View go={setPage} />
           </div>
         </main>
       </div>

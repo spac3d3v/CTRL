@@ -287,6 +287,16 @@ pub fn set_power_plan(id: &str) -> Result<()> {
     }
 }
 
+pub fn active_plan_id() -> Option<String> {
+    active_plan().map(|g| guid_text(&g))
+}
+
+/// The id of the built-in High performance plan, where this PC has it.
+pub fn high_performance_id() -> Option<String> {
+    let high = GUID::from_u128(0x8c5e7fda_e8bf_4a96_9a85_a6e23a8c635c);
+    plan_guids().contains(&high).then(|| guid_text(&high))
+}
+
 // ---- Keep awake ----
 
 /// The execution state belongs to a thread, so one thread holds it until dropped.
