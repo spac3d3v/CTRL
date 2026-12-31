@@ -279,7 +279,10 @@ pub fn self_check() -> Result<String> {
     let handle = HANDLE(child.as_raw_handle());
     // SAFETY: the child owns this handle until it is dropped below.
     let result = unsafe {
-        change_priority(handle, true)
+        // Build machines may start programs below normal already.
+        SetPriorityClass(handle, NORMAL_PRIORITY_CLASS)
+            .map_err(|e| e.to_string())
+            .and_then(|()| change_priority(handle, true))
             .and_then(|slowed| Ok((slowed, change_priority(handle, false)?)))
     };
     let _ = child.kill();
