@@ -1,0 +1,31 @@
+name: update-test
+# Installs an older release and updates it from inside the app.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update-test.yml', '.github/scripts/update-test.cjs']
+permissions:
+  contents: read
+jobs:
+  update:
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ['0.5.0', '0.7.0']
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ${{ matrix.from }}
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v${{ matrix.from }}/CTRL_${{ matrix.from }}_x64-setup.exe" -OutFile old.exe
+          Start-Process .\old.exe -ArgumentList '/S' -Wait
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Start-Process "$env:LOCALAPPDATA\CTRL\ctrl.exe"
+      - name: Update from inside the app
+        shell: pwsh
+        run: |
+          npm install --no-save --prefix "$env:RUNNER_TEMP\pw" playwright-core@1.55.0
+          $env:NODE_PATH = "$env:RUNNER_TEMP\pw\node_modules"
+          node .github/scripts/update-test.cjs
