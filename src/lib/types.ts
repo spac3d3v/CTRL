@@ -14,6 +14,7 @@ export interface Config {
   phoneAccess: boolean
 }
 export interface PhoneLink { url: string | null; qr: string | null; error: string | null }
+export interface UpdateProgress { done: number; total: number | null; installing: boolean }
 export type ProcessAct = 'close' | 'forceEnd' | 'slowDown' | 'normalSpeed'
 export interface Outcome { done: number; failed: string[] }
 export interface BoostStatus { active: boolean; notes: string[] }

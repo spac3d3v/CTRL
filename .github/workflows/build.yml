@@ -94,7 +94,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: A new Boost page with game boost, a speed check, closing or slowing apps you are not using, and speed switches.
+          releaseBody: Updates now show a progress bar.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

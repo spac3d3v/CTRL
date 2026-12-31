@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import type * as T from './types'
 
 /** The only bridge to the backend. Each entry maps to one permitted command. */
@@ -61,7 +61,11 @@ export const api = {
   thumbnail: (path: string, modified: number, large: boolean) => invoke<string>('thumbnail', { path, modified, large }),
   appIcon: (id: string) => invoke<string>('app_icon', { id }),
   checkUpdate: () => invoke<T.Update | null>('check_update'),
-  installUpdate: () => invoke<void>('install_update'),
+  installUpdate: (onProgress: (p: T.UpdateProgress) => void) => {
+    const progress = new Channel<T.UpdateProgress>()
+    progress.onmessage = onProgress
+    return invoke<void>('install_update', { progress })
+  },
   autostart: () => invoke<boolean>('get_autostart'),
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
   diagnostics: () => invoke<T.Diagnostics>('get_diagnostics'),

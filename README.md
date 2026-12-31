@@ -45,6 +45,10 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## New in 0.8.1
+
+- Updates show a progress bar while downloading.
+
 ## New in 0.8.0
 
 A **Boost** page:
