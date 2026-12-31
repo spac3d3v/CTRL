@@ -21,8 +21,10 @@ jobs:
         run: |
           Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v${{ matrix.from }}/CTRL_${{ matrix.from }}_x64-setup.exe" -OutFile old.exe
           Start-Process .\old.exe -ArgumentList '/S' -Wait
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          Start-Process "$env:LOCALAPPDATA\CTRL\ctrl.exe"
+          # Opens a debugging port for the test only, on this throwaway machine.
+          $key = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name 'ctrl.exe' -Value '--remote-debugging-port=9222' | Out-Null
       - name: Update from inside the app
         shell: pwsh
         run: |

@@ -1,19 +1,25 @@
 // Drives an installed CTRL through "Check for updates" and "Install", as a person would.
 const { chromium } = require('playwright-core')
-const { execSync } = require('child_process')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
-const ps = command => execSync(`powershell -NoProfile -Command "${command}"`).toString().trim()
+const ps = command => require('child_process').execFileSync('powershell', ['-NoProfile', '-Command', command]).toString().trim()
 const exe = `${process.env.LOCALAPPDATA}\\CTRL\\ctrl.exe`
 const version = () => ps(`(Get-Item '${exe}').VersionInfo.ProductVersion`)
 
 ;(async () => {
   console.log('installed before:', version())
+  require('child_process').spawn(exe, [], {
+    detached: true, stdio: 'ignore',
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+  }).unref()
   let browser
   for (let i = 0; i < 30 && !browser; i++) {
     await sleep(2000)
     browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => undefined)
   }
-  if (!browser) throw new Error('Could not reach the app window')
+  if (!browser) {
+    console.log('running:', ps("(Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'ctrl.exe','msedgewebview2.exe' } | ForEach-Object { $_.CommandLine }) -join [char]10") || 'nothing')
+    throw new Error('Could not reach the app window')
+  }
   const page = browser.contexts()[0].pages()[0]
   page.on('console', m => console.log('app console:', m.text()))
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
