@@ -1,4 +1,4 @@
-//! File explorer: list, search, open and recycle.
+//! List, search, preview and open files.
 use crate::util::{shell_open, text, Result};
 use ctrl_core::browse;
 use std::path::Path;

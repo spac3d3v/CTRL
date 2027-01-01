@@ -130,7 +130,7 @@ pub fn recycle(paths: &[String]) -> Result<()> {
     }
     let mut items = Vec::new();
     for s in paths {
-        if !crate::duplicates::on_fixed_drive(s) {
+        if !on_fixed_drive(s) {
             return Err("Only items on internal drives can go to the Recycle Bin.".into());
         }
         items.push(item(changeable(s)?)?);
@@ -163,4 +163,15 @@ pub fn extract(path: &str) -> Result<String> {
         }
     })?;
     Ok(out.display().to_string())
+}
+
+/// Only internal drives are sure to have a Recycle Bin.
+fn on_fixed_drive(path: &str) -> bool {
+    let b = path.as_bytes();
+    if b.len() < 3 || b[1] != b':' {
+        return false;
+    }
+    const DRIVE_FIXED: u32 = 3;
+    // SAFETY: a plain query about a drive root such as C:\
+    unsafe { windows::Win32::Storage::FileSystem::GetDriveTypeW(&HSTRING::from(&path[..3])) == DRIVE_FIXED }
 }

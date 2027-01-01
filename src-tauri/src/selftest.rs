@@ -1,6 +1,6 @@
 //! `ctrl.exe --selftest report.txt`: read-only checks of the Windows integrations,
 //! run on every GitHub build.
-use crate::{apps, controls, fileops, images, metrics, processes, startup, tweaks, util};
+use crate::{apps, controls, images, metrics, processes, startup, tweaks, util};
 
 pub fn run(report: &str) -> bool {
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
@@ -36,32 +36,7 @@ pub fn run(report: &str) -> bool {
     check("windows settings", true, tweaks::self_check());
     check("game boost", true, crate::boost::self_check());
     check("process speed", true, processes::self_check());
-    check("file operations", true, file_operations());
     let written = std::fs::write(report, lines.join("\n")).is_ok();
     ok && written
 }
 
-/// New folder, new file, rename, copy, move, zip and unzip inside a scratch folder.
-fn file_operations() -> util::Result<String> {
-    let base = std::env::temp_dir().join(format!("ctrl-selftest-{}", std::process::id()));
-    std::fs::create_dir_all(base.join("out")).map_err(|e| e.to_string())?;
-    let at = |p: &str| base.join(p).display().to_string();
-    let root = base.display().to_string();
-    let result = (|| {
-        fileops::create(&root, "folder", true, true)?;
-        fileops::create(&at("folder"), "a.txt", false, true)?;
-        fileops::rename(&at("folder\\a.txt"), "b.txt", true)?;
-        fileops::transfer(&[at("folder\\b.txt")], &root, false, true)?;
-        fileops::transfer(&[at("b.txt")], &at("out"), true, true)?;
-        let zip = ctrl_core::ops::compress(&[base.join("folder")], &base)?;
-        let unzipped = ctrl_core::ops::extract(&zip, 1 << 20, |_| {})?;
-        for p in [base.join("folder\\b.txt"), base.join("out\\b.txt"), unzipped.join("folder\\b.txt")] {
-            if !p.is_file() {
-                return Err(format!("missing {}", p.display()));
-            }
-        }
-        Ok("create, rename, copy, move, zip and unzip all worked".to_string())
-    })();
-    let _ = std::fs::remove_dir_all(&base);
-    result
-}

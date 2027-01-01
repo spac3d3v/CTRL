@@ -1,5 +1,6 @@
 node_modules/
-dist/
+dist
+dist-xora/
 src-tauri/target/
 src-tauri/gen/
 release/

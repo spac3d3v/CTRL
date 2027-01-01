@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run build:xora
       - run: cargo test --manifest-path src-tauri/Cargo.toml -p ctrl-core
 
       - name: Build without update signing
@@ -43,6 +44,24 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Self-check timed out' }
           Get-Content $report
           if ($p.ExitCode -ne 0) { throw 'Self-check failed' }
+
+      - name: Build Xora without update signing
+        working-directory: xora
+        run: npx tauri build --config unsigned.conf.json
+
+      - name: Xora self-check and start
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'xora-selftest.txt'
+          $p = Start-Process src-tauri/target/release/xora.exe -ArgumentList '--selftest', "`"$report`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Xora self-check timed out' }
+          Get-Content $report
+          if ($p.ExitCode -ne 0) { throw 'Xora self-check failed' }
+          $p = Start-Process src-tauri/target/release/xora.exe -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { throw "Xora closed on start with code $($p.ExitCode)" }
+          $p.Kill()
+          'Xora was still running after 15 seconds.'
 
       - name: Start the app with every widget
         shell: pwsh
@@ -68,7 +87,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CTRL-installer
+          name: installers
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
 
       - name: Check whether this version is already released
@@ -94,7 +113,36 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: Updates now show a progress bar.
+          releaseBody: The file explorer is now its own app, Xora. Download Xora_..._x64-setup.exe below to install it.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
+
+      # Xora ships in the same release, with its own signed update file.
+      - name: Add Xora to the release
+        if: env.HAS_KEY == 'true' && steps.release.outputs.new == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          Push-Location xora
+          npx tauri build
+          if ($LASTEXITCODE -ne 0) { throw 'Xora build failed' }
+          Pop-Location
+          $version = (Get-Content xora/tauri.conf.json | ConvertFrom-Json).version
+          $name = "Xora_${version}_x64-setup.exe"
+          $setup = "src-tauri/target/release/bundle/nsis/$name"
+          $entry = @{
+            signature = (Get-Content "$setup.sig" -Raw).Trim()
+            url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$version/$name"
+          }
+          $json = @{
+            version = $version
+            pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = @{ 'windows-x86_64' = $entry }
+          } | ConvertTo-Json -Depth 4
+          [IO.File]::WriteAllText((Join-Path $PWD 'xora.json'), $json)
+          gh release upload "v$version" $setup "$setup.sig" xora.json --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }

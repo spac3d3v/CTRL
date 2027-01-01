@@ -669,7 +669,7 @@ dependencies = [
 
 [[package]]
 name = "ctrl"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "base64 0.22.1",
  "ctrl-core",
@@ -5152,6 +5152,24 @@ name = "xkeysym"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
+
+[[package]]
+name = "xora"
+version = "0.10.0"
+dependencies = [
+ "base64 0.22.1",
+ "ctrl-core",
+ "png",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "windows 0.61.3",
+]
 
 [[package]]
 name = "yoke"

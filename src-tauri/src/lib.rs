@@ -6,8 +6,7 @@ mod desktop;
 mod phone;
 mod tweaks;
 mod duplicates;
-mod fileops;
-mod files;
+mod hash;
 mod images;
 mod selftest;
 mod updates;
@@ -35,7 +34,6 @@ struct AppState {
     keep_awake: Mutex<controls::KeepAwake>,
     storage: storage::Storage,
     duplicates: duplicates::Duplicates,
-    search: files::Search,
     images: images::Images,
     apps_cache: PathBuf,
     /// One reading shared by the window and the widgets.
@@ -389,81 +387,8 @@ fn get_diagnostics(state: State<'_, AppState>) -> Diagnostics {
 }
 
 #[tauri::command]
-async fn list_dir(path: String) -> Result<ctrl_core::browse::Listing> {
-    blocking(move || files::list(&path)).await
-}
-
-#[tauri::command]
-async fn search_files(app: AppHandle, root: String, query: String) -> Result<ctrl_core::browse::Listing> {
-    with(app, move |s| s.search.run(&root, &query)).await
-}
-
-#[tauri::command]
-fn cancel_search(state: State<'_, AppState>) {
-    state.search.cancel();
-}
-
-#[tauri::command]
-async fn preview_text(path: String) -> Result<Option<String>> {
-    blocking(move || files::preview_text(&path)).await
-}
-
-#[tauri::command]
 async fn file_sha256(path: String) -> Result<String> {
-    blocking(move || files::sha256(&path)).await
-}
-
-#[tauri::command]
-async fn open_file(path: String, confirmed: bool) -> Result<()> {
-    blocking(move || files::open(&path, confirmed)).await
-}
-
-#[tauri::command]
-async fn recycle_items(paths: Vec<String>) -> Result<()> {
-    blocking(move || fileops::recycle(&paths)).await
-}
-
-#[tauri::command]
-async fn transfer_items(sources: Vec<String>, dest: String, move_them: bool) -> Result<()> {
-    blocking(move || fileops::transfer(&sources, &dest, move_them, false)).await
-}
-
-#[tauri::command]
-async fn rename_item(path: String, name: String) -> Result<()> {
-    blocking(move || fileops::rename(&path, &name, false)).await
-}
-
-#[tauri::command]
-async fn new_item(dir: String, name: String, folder: bool) -> Result<()> {
-    blocking(move || fileops::create(&dir, &name, folder, false)).await
-}
-
-#[tauri::command]
-async fn compress_items(paths: Vec<String>, dest: String) -> Result<String> {
-    blocking(move || fileops::compress(&paths, &dest)).await
-}
-
-#[tauri::command]
-async fn extract_zip(path: String) -> Result<String> {
-    blocking(move || fileops::extract(&path)).await
-}
-
-/// Lets the preview play one media file, and nothing else.
-#[tauri::command]
-fn allow_media(app: AppHandle, path: String) -> Result<()> {
-    if !files::local(&path)?.is_file() || !files::is_media(&path) {
-        return Err("That file cannot be played.".into());
-    }
-    app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn thumbnail(app: AppHandle, path: String, modified: u64, large: bool) -> Result<String> {
-    with(app, move |s| {
-        files::local(&path)?;
-        s.images.get(&path, modified, if large { 1280 } else { 64 })
-    })
-    .await
+    blocking(move || hash::sha256(&path)).await
 }
 
 #[tauri::command]
@@ -519,7 +444,6 @@ pub fn run() {
                 keep_awake: Mutex::default(),
                 storage: storage::Storage::default(),
                 duplicates: duplicates::Duplicates::default(),
-                search: files::Search::default(),
                 images: images::Images::default(),
                 apps_cache,
                 last_metrics: Mutex::default(),
@@ -538,7 +462,7 @@ pub fn run() {
             set_keep_awake, get_disks, scan_folder, cancel_scan, reveal_path, cleanup_locations,
             cleanup_scan, cleanup_delete, get_autostart, set_autostart, get_diagnostics,
             duplicate_folders, duplicate_scan, duplicate_cancel, duplicate_remove,
-            list_dir, preview_text, file_sha256, search_files, cancel_search, open_file, recycle_items, transfer_items, rename_item, new_item, compress_items, extract_zip, allow_media, thumbnail, app_icon,
+            file_sha256, app_icon,
             updates::check_update, updates::install_update,
             phone_link, new_phone_link, act_on_processes, boost_status, set_boost, get_volume, set_widget, show_main, shortcut_errors, get_tweaks, set_tweak, system_action
         ])

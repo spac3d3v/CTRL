@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { Activity, AppWindow, FolderOpen, Gauge, HardDrive, MonitorSmartphone, Rocket, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
+import { Activity, AppWindow, Gauge, HardDrive, MonitorSmartphone, Rocket, Search, Settings as Cog, SlidersHorizontal, Timer, Workflow, Wrench } from 'lucide-react'
 import { api } from './lib/api'
 import logo from './assets/logo.svg'
 import { focusTimer, useTimer } from './lib/timer'
@@ -12,7 +12,6 @@ import { Button, Note } from './components/ui'
 import Overview from './pages/Overview'
 import Controls from './pages/Controls'
 import Apps from './pages/Apps'
-import Files from './pages/Files'
 import Performance from './pages/Performance'
 import Storage from './pages/Storage'
 import Automation from './pages/Automation'
@@ -25,7 +24,6 @@ const PAGES = [
   { id: 'overview', label: 'Home', about: 'Your PC at a glance', area: 'home', Icon: Gauge, View: Overview },
   { id: 'performance', label: 'Performance', about: 'What is using your PC', area: 'speed', Icon: Activity, View: Performance },
   { id: 'apps', label: 'Apps', about: 'Open, organise and control startup', area: 'clean', Icon: AppWindow, View: Apps },
-  { id: 'files', label: 'Files', about: 'Copy, move, zip and preview. Right-click for actions', area: 'files', Icon: FolderOpen, View: Files },
   { id: 'storage', label: 'Storage', about: 'Drives, large files, cleanup and duplicates', area: 'clean', Icon: HardDrive, View: Storage },
   { id: 'controls', label: 'Quick Controls', about: 'Sound, brightness and power', area: 'control', Icon: SlidersHorizontal, View: Controls },
   { id: 'automation', label: 'Automation', about: 'Start several things with one click', area: 'control', Icon: Workflow, View: Automation },
@@ -35,10 +33,9 @@ const PAGES = [
   { id: 'settings', label: 'Settings', about: 'Make CTRL yours', area: 'settings', Icon: Cog, View: SettingsPage },
 ]
 
-// Six places in the sidebar; an area with several pages shows them as tabs.
+// Five places in the sidebar; an area with several pages shows them as tabs.
 const AREAS = [
   { id: 'home', label: 'Home', first: 'overview', Icon: Gauge },
-  { id: 'files', label: 'Files', first: 'files', Icon: FolderOpen },
   { id: 'clean', label: 'Clean up', first: 'apps', Icon: HardDrive },
   { id: 'speed', label: 'Speed', first: 'boost', Icon: Rocket },
   { id: 'control', label: 'Control', first: 'controls', Icon: SlidersHorizontal },
@@ -172,7 +169,7 @@ export default function App() {
           )}
         </nav>
         <main className="glow min-w-0 flex-1 overflow-y-auto p-6">
-          <div key={page} className={`page mx-auto space-y-4 ${page === 'files' ? 'max-w-none' : 'max-w-5xl'}`}>
+          <div key={page} className="page mx-auto max-w-5xl space-y-4">
             {tabs.length > 1 && (
               <nav aria-label="Section" className="flex w-fit flex-wrap gap-1 rounded-xl border border-line bg-side p-1">
                 {tabs.map(t => (

@@ -6,7 +6,7 @@ fn main() {
         "set_startup", "get_controls", "set_volume", "set_mute", "set_brightness", "set_power_plan",
         "set_keep_awake", "get_disks", "scan_folder", "cancel_scan", "reveal_path", "cleanup_locations",
         "cleanup_scan", "cleanup_delete", "get_autostart", "set_autostart", "get_diagnostics",
-        "list_dir", "preview_text", "file_sha256", "search_files", "cancel_search", "open_file", "recycle_items", "transfer_items", "rename_item", "new_item", "compress_items", "extract_zip", "allow_media", "thumbnail", "app_icon", "check_update", "install_update",
+        "file_sha256", "app_icon", "check_update", "install_update",
         "duplicate_folders", "duplicate_scan", "duplicate_cancel", "duplicate_remove",
         "act_on_processes", "boost_status", "set_boost",
         "phone_link", "new_phone_link",

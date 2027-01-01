@@ -33,10 +33,10 @@ pub async fn check_update(app: AppHandle) -> Result<Option<Update>> {
     Ok(find(&app).await?.map(|u| Update { version: u.version.clone(), notes: u.body.clone().unwrap_or_default() }))
 }
 
-/// Downloads, verifies and runs the installer. Windows closes CTRL and reopens it.
+/// Downloads, verifies and runs the installer. Windows closes the app and reopens it.
 #[tauri::command]
 pub async fn install_update(app: AppHandle, progress: Channel<Progress>) -> Result<()> {
-    let update = find(&app).await?.ok_or("CTRL is already up to date.")?;
+    let update = find(&app).await?.ok_or("Already up to date.")?;
     let mut done = 0;
     let finished = progress.clone();
     update

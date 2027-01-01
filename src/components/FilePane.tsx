@@ -302,7 +302,7 @@ export function FilePane({ path, active, onActivate, onPath, onNewTab, onFavouri
         onScroll={e => setScroll(e.currentTarget.scrollTop)} {...drop(path)}
         onContextMenu={e => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }) }}
         onClick={e => { if (e.target === e.currentTarget) setPicked(new Set()) }}
-        className="h-[calc(100vh-20rem)] min-h-56 overflow-y-auto outline-none">
+        className="h-[calc(100vh-var(--pane-offset,20rem))] min-h-56 overflow-y-auto outline-none">
         <State loading={!listing && !error} error={error}
           empty={!!source && !items.length && (needle ? 'No matches.' : 'This folder is empty.')}>
           <div className="relative" style={{ height: rows * rowHeight }}>
