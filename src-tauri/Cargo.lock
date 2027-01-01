@@ -669,7 +669,7 @@ dependencies = [
 
 [[package]]
 name = "ctrl"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "base64 0.22.1",
  "ctrl-core",
@@ -5155,7 +5155,7 @@ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
 
 [[package]]
 name = "xora"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "base64 0.22.1",
  "ctrl-core",

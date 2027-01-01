@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crumbs, isImage, mediaKind, runsCode, select, sortFiles, visibleRange } from './files'
+import { crumbs, isImage, mediaKind, runsCode, select, sortFiles, visibleRange , dateGroup, layoutRows, iconKey } from './files'
 
 const file = (name: string, size = 1, isDir = false) => ({ name, size, isDir, path: name, modified: 0, hidden: false })
 
@@ -30,5 +30,26 @@ describe('files', () => {
     expect(isImage('A.JPG')).toBe(true)
     expect(runsCode('x.pdf.exe ')).toBe(true)
     expect(runsCode('x.pdf')).toBe(false)
+  })
+})
+
+describe('explorer layout', () => {
+  it('names date groups', () => {
+    const now = new Date(2027, 0, 15, 12)
+    const at = (y: number, m: number, d: number) => new Date(y, m, d, 9).getTime() / 1000
+    expect(dateGroup(at(2027, 0, 15), now)).toBe('Today')
+    expect(dateGroup(at(2027, 0, 14), now)).toBe('Yesterday')
+    expect(dateGroup(at(2027, 0, 11), now)).toBe('Earlier this week')
+    expect(dateGroup(at(2027, 0, 2), now)).toBe('Earlier this month')
+    expect(dateGroup(at(2025, 5, 1), now)).toBe('A long time ago')
+  })
+  it('starts a new row and heading for each group', () => {
+    const rows = layoutRows(5, 2, 100, i => (i < 3 ? 'a' : 'b'))
+    expect(rows.map(r => [r.title ?? '', r.start, r.end, r.top])).toEqual(
+      [['a', 0, 0, 0], ['', 0, 2, 34], ['', 2, 3, 134], ['b', 3, 3, 234], ['', 3, 5, 268]])
+  })
+  it('shares one icon between files of a type', () => {
+    expect(iconKey({ name: 'a.txt', path: 'C:\\a.txt', modified: 1 })).toBe('type:txt')
+    expect(iconKey({ name: 'a.exe', path: 'C:\\a.exe', modified: 1 })).toBe('1:C:\\a.exe')
   })
 })

@@ -1,6 +1,6 @@
 [package]
 name = "xora"
-version = "0.10.0"
+version = "0.11.0"
 authors = ["spac3d3v"]
 description = "Fast file explorer"
 edition = "2021"

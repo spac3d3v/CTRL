@@ -89,10 +89,10 @@ fn allow_media(app: AppHandle, path: String) -> Result<()> {
 }
 
 #[tauri::command]
-async fn thumbnail(app: AppHandle, path: String, modified: u64, large: bool) -> Result<String> {
+async fn thumbnail(app: AppHandle, path: String, modified: u64, size: u32) -> Result<String> {
     blocking(move || {
         files::local(&path)?;
-        app.state::<AppState>().images.get(&path, modified, if large { 1280 } else { 64 })
+        app.state::<AppState>().images.get(&path, modified, size.clamp(32, 1280) as i32)
     })
     .await
 }

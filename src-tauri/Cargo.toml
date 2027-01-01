@@ -3,7 +3,7 @@ members = ["crates/ctrl-core", "../xora"]
 
 [package]
 name = "ctrl"
-version = "0.10.0"
+version = "0.11.0"
 authors = ["spac3d3v"]
 description = "Windows control centre"
 edition = "2021"

@@ -58,7 +58,7 @@ export const api = {
   boostStatus: () => invoke<T.BoostStatus>('boost_status'),
   setBoost: (on: boolean) => invoke<T.BoostStatus>('set_boost', { on }),
   allowMedia: (path: string) => invoke<void>('allow_media', { path }),
-  thumbnail: (path: string, modified: number, large: boolean) => invoke<string>('thumbnail', { path, modified, large }),
+  thumbnail: (path: string, modified: number, size: number) => invoke<string>('thumbnail', { path, modified, size }),
   appIcon: (id: string) => invoke<string>('app_icon', { id }),
   checkUpdate: () => invoke<T.Update | null>('check_update'),
   installUpdate: (onProgress: (p: T.UpdateProgress) => void) => {

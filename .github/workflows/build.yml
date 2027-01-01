@@ -113,7 +113,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: CTRL __VERSION__
-          releaseBody: The file explorer is now its own app, Xora. Download Xora_..._x64-setup.exe below to install it.
+          releaseBody: Xora has a new look with real file icons and picture previews, a Home page, a toolbar, date groups and a details panel.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

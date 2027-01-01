@@ -74,15 +74,9 @@ export default function Xora() {
 
   return (
     <StoreContext.Provider value={{ config: noConfig, update: async () => false, setConfig: () => {}, run, confirm }}>
-      <div className="flex h-full flex-col">
-        <header className="flex items-center gap-3 px-4 pt-3">
-          <h1 className="flex-1 text-base font-bold tracking-[0.22em]">XORA</h1>
-          {update
-            ? <Button variant="primary" disabled={!!busy} onClick={install}>{busy || `Install ${update.version}`}</Button>
-            : <Button variant="ghost" onClick={check}>Check for updates</Button>}
-        </header>
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 [--pane-offset:15rem]"><Files /></main>
-      </div>
+      <Files extra={update
+        ? <Button variant="primary" disabled={!!busy} onClick={install}>{busy || `Install ${update.version}`}</Button>
+        : <Button variant="ghost" onClick={check}>Check for updates</Button>} />
       {toast && (
         <div role="status" className={`fixed right-4 bottom-4 max-w-sm rounded-lg border border-line bg-card px-4 py-3 shadow-xl ${toast.bad ? 'text-danger' : ''}`}>
           {toast.text}

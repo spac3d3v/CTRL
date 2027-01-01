@@ -45,6 +45,10 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## New in 0.11.0
+
+Xora redesign: tabs and toolbar like Explorer, a Home page with your folders and drives, Windows icons and picture previews, date groups, large icon and details views, and a details panel.
+
 ## New in 0.10.0
 
 - The file explorer is now its own app, **Xora**, with its own window, icon and updates. Install it from the [latest release](https://github.com/spac3d3v/CTRL/releases/latest) (`Xora_..._x64-setup.exe`).

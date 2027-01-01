@@ -60,7 +60,7 @@ export function QuickLook({ item, onMove, onOpen, onClose }: {
           : media?.path === item.path && kind === 'audio' ? <div className="grid h-full place-items-center"><audio src={media.url} controls autoPlay /></div>
           : body
           ? <pre className="h-full overflow-auto p-4 text-xs whitespace-pre-wrap select-text">{body}</pre>
-          : <Thumb id={`p:${item.modified}:${item.path}`} load={() => api.thumbnail(item.path, item.modified, true)}
+          : <Thumb id={`p:${item.modified}:${item.path}`} load={() => api.thumbnail(item.path, item.modified, 1280)}
               fallback={<Icon size={96} className="text-muted" />} className="h-full w-full p-4" />}
       </div>
       <footer className="border-t border-line px-4 py-2 text-xs text-muted">
