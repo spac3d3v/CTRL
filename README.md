@@ -45,6 +45,10 @@ It installs for the current user, so it needs no administrator rights. It is uns
 will warn; sign it with your own certificate before giving it to others
 ([Tauri signing guide](https://v2.tauri.app/distribute/sign/windows/)).
 
+## Xora has moved
+
+The file explorer now has its own repository: [spac3d3v/Xora](https://github.com/spac3d3v/Xora).
+
 ## New in 0.11.0
 
 Xora redesign: tabs and toolbar like Explorer, a Home page with your folders and drives, Windows icons and picture previews, date groups, large icon and details views, and a details panel.
@@ -53,7 +57,6 @@ Xora redesign: tabs and toolbar like Explorer, a Home page with your folders and
 
 - The file explorer is now its own app, **Xora**, with its own window, icon and updates. Install it from the [latest release](https://github.com/spac3d3v/CTRL/releases/latest) (`Xora_..._x64-setup.exe`).
 - CTRL no longer has a Files page.
-- Build Xora with `npm run build:xora`, then `cd xora && npx tauri build`.
 
 ## New in 0.9.0
 
@@ -126,7 +129,6 @@ src-tauri/capabilities/ The only permissions the window is granted
 - No temperature readings.
 - Widgets and shortcuts work only while CTRL is running. Widgets set to stay on the desktop are
   hidden behind other windows.
-- **Xora (separate app):** browse, search, preview, open and recycle single files. Copy, move, rename and recycle use the Windows file engine. Windows, program
   and app data folders cannot be changed. Video and audio play in the preview if WebView2 supports the
   format. Dragging files to or from other programs is not supported.
 
@@ -143,8 +145,6 @@ src-tauri/capabilities/ The only permissions the window is granted
 - [ ] Ending Notepad works; protected processes offer no End button
 - [ ] Folder scan can be stopped; cleanup reports locked files rather than failing
 - [ ] Duplicate cleaner: try a folder of test copies first and restore one from the Recycle Bin
-- [ ] Xora: on test copies, try copy, move, rename, zip, unzip, drag and drop, and recycle then restore
-- [ ] Xora: preview a picture, a video and a song with Space
 - [ ] App icons appear
 - [ ] Boost: start and stop, then check the power plan is as before
 - [ ] Boost: close and slow down a test app such as Notepad

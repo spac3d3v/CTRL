@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:xora": "tsc --noEmit && vite build --mode xora",
     "test": "vitest run",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml -p ctrl-core",
     "tauri": "tauri",
